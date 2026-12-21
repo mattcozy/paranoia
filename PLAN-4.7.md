@@ -69,6 +69,14 @@ TOP PRIORITY: less clutter + mobile fixes.
 - Stop it clipping through the table; 1s shorter.
 - Verify the server is 50/50 + streak cap (max 3 same side in a row).
 
+## Maps from Matt's sketches (2026-12-21) - match the drawings closely, keep his layouts and spawns as drawn
+- Sketch file: Dockyard Grid (dock), Proving Grounds (pit), The Baths (showers), Bargain Morty's (market).
+- Dockyard Grid: fenced diamond yard, container labyrinth, stacked angled container at the centre choke, elevated catwalk with stairs, forklifts, pallets, two raised spawn platforms.
+- Proving Grounds: walled notched arena, centre watchtower on a mound, 4 corner trenches, concrete pipes, tyre stacks, sandbag berms, lower ditch.
+- The Baths: sunken tiled complex, flooded centre bath with 4 pillars, shower stall maze both sides, side washrooms, outer corridors, west/east entries.
+- Bargain Morty's: store with pumps canopy out front (Spawn A), glass doors, registers, 2 rows of shelves, cooler wall, back storage, loading door, dumpster alley, broken wall choke.
+- Guns: match the sketches closely (done 4.7.2).
+
 ## Bots
 - Like an average friend, one level, silent.
 - Every mode except Cringe-Off (needs a voice): Gunfight, Rift, Getaway, knife too.

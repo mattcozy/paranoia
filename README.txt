@@ -1,4 +1,9 @@
-PARANOIA (alpha 4.7.1)
+PARANOIA (alpha 4.7.2)
+
+NEW IN 4.7.2 (guns matched to the drawings)
+- All five guns remodelled from scratch on the traced outlines of Matt's sketches, with gloved hands on them.
+- Finishes: AMX 27 silver camo, Sonic Ripper red camo, 769 walnut wood, SN-PR67 obsidian, Virtual Bucker engraved polished gold.
+- Opponents no longer hold their guns backwards (Gunfight, Last Night, Pistol Duel).
 
 NEW IN 4.7.1 (new guns)
 - All five guns rebuilt from Matt's sketches. Names and stats unchanged, except The Buckler is now the Virtual Bucker.
