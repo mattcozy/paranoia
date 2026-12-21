@@ -416,3 +416,4 @@ button,a,input,select,textarea{touch-action:manipulation}
 .tb,#gl,.touch .pad,.stick{touch-action:none}
 .zoomreset{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + var(--sab));z-index:100;font:700 15px sans-serif;padding:12px 18px;border-radius:999px;border:0;background:#f2cf45;color:#1a1410;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 a.btn{text-decoration:none;display:grid;place-items:center;text-align:center}.installtip{font-size:13px}
+.sndinfo{background:#1a1410;color:#f6ecd6;padding:10px;border-radius:10px;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap}
