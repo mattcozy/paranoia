@@ -389,7 +389,7 @@ details.rulebar summary{cursor:pointer;font-size:11px;letter-spacing:1px;text-tr
 .hbig{top:18%;font-size:clamp(24px,5.2vw,48px)}
 /* health and ammo together in one small bottom-left block (above the stick on phones) */
 .hp{left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(18px + var(--sab))}
-.hp b{font-size:22px}.hp div{width:min(170px,34vw);height:8px}
+.hp span{font-size:22px}.hp div{width:min(170px,34vw);height:8px}
 .ammo{left:calc(18px + env(safe-area-inset-left,0px))!important;right:auto!important;bottom:calc(44px + var(--sab));text-align:left;font-size:12px;line-height:1.1}
 .ammo b{font-size:20px}
 .touch .hp{top:auto!important;bottom:calc(178px + var(--sab))}
@@ -419,3 +419,11 @@ a.btn{text-decoration:none;display:grid;place-items:center;text-align:center}.in
 .sndinfo{background:#1a1410;color:#f6ecd6;padding:10px;border-radius:10px;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap}
 .per{position:relative}.per i.botchip{position:absolute;left:6px;bottom:4px;font-size:9px;line-height:1;letter-spacing:.06em;text-transform:uppercase;font-weight:800;color:#f5e6c4;background:#1d2421;border-radius:4px;padding:2px 4px;pointer-events:none}
 .botrow{margin-top:4px}
+/* phones held sideways: health and ammo go up top-left under the menu buttons, away from the thumbs */
+@media (pointer:coarse) and (orientation:landscape){
+  .touch .ammo{top:calc(64px + var(--sat))!important;bottom:auto!important;font-size:11px}
+  .touch .ammo b{font-size:17px}
+  .touch .hp{top:calc(104px + var(--sat))!important;bottom:auto!important}
+  .touch .hp span{font-size:18px;min-width:38px}.touch .hp div{width:min(120px,22vw);height:6px}
+  .touch .gear{top:calc(136px + var(--sat))!important;bottom:auto!important}
+}

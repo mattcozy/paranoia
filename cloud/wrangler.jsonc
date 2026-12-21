@@ -9,5 +9,6 @@
       { "name": "VAULT", "class_name": "Vault" }
     ]
   },
+  "observability": { "enabled": true },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Vault"] }]
 }

@@ -16,7 +16,7 @@ const rayWorld = (o, d, boxes) => { let m = 60; for (const b of boxes) m = Math.
 const addBoxes = (s, bs) => bs.forEach(b => b.c && box(s, b.c, b.w, b.h, b.d, b.x, b.h / 2, b.z));
 
 export class Base {
-  constructor(ctx, mode, o) { this.ctx = ctx; this.els = []; this.t = 0; this.sent = 0; this.s = new T.Scene(); this.cam = new T.PerspectiveCamera(72, 1, .05, 120); this.cam.rotation.order = 'YXZ'; this.s.add(this.cam); this.f = ctx.me === ctx.a || ctx.me === ctx.b; this.foe = ctx.me === ctx.a ? ctx.b : ctx.a; if (this.f) this.c = new Controls(mode, o); this.playing = false; this.net = {}; this.yaw = 0; this.pitch = 0; }
+  constructor(ctx, mode, o) { this.ctx = ctx; this.els = []; this.t = 0; this.sent = 0; this.s = new T.Scene();  this.cam = new T.PerspectiveCamera(72, 1, .05, 120); this.cam.rotation.order = 'YXZ'; this.s.add(this.cam); this.f = ctx.me === ctx.a || ctx.me === ctx.b; this.foe = ctx.me === ctx.a ? ctx.b : ctx.a; if (this.f) this.c = new Controls(mode, o); this.playing = false; this.net = {}; this.yaw = 0; this.pitch = 0; }
   el(c, t = '') { const d = document.createElement('div'); d.className = c; d.textContent = t; hud.append(d); this.els.push(d); return d; }
   stage(st) { this.st = st; if (st === 'play' && !this.playing) { this.playing = true; this.t0 = performance.now(); this.onPlay && this.onPlay(); } }
   rt(dt, f) { this.sent += dt; if (this.sent > .05) { this.sent = 0; this.ctx.rt(f()); } }
