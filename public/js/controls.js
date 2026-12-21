@@ -39,7 +39,9 @@ export class Controls {
       on(window, 'keydown', e => { if (!e.repeat && /^(Key[WASD]|Space|Arrow)/.test(e.code) && !ui(document.activeElement)) lock(); });
       lock(); if (window.pnDesktop && pnDesktop.lockMouse && !o.still) setTimeout(() => pnDesktop.lockMouse(), 50);
       on(window, 'mouseup', e => { if (e.button === 2) this.mads = false; else { this.mfire = false; drag = false; } }); on(window, 'wheel', () => { if (o.gun && performance.now() - (this.whl || 0) > 350) { this.whl = performance.now(); this.act.swap = true; } }, { passive: true }); on(pad, 'contextmenu', e => e.preventDefault());
-      on(window, 'mousemove', e => { if (document.pointerLockElement === pad || drag || (o.still && !pointer())) { if (this.usingPad && Math.abs(e.movementX) > 4) this.usingPad = false; const c = v => Math.max(-250, Math.min(250, v)); this.lx += c(e.movementX) * .0023; this.ly += c(e.movementY) * .0023; } });
+      // the first reading right after the mouse locks can be a huge fake jump: skip it
+      let fresh = false; on(document, 'pointerlockchange', () => { fresh = document.pointerLockElement === pad; });
+      on(window, 'mousemove', e => { if (fresh && document.pointerLockElement === pad) { fresh = false; if (Math.abs(e.movementX) + Math.abs(e.movementY) > 60) return; } if (document.pointerLockElement === pad || drag || (o.still && !pointer())) { if (this.usingPad && Math.abs(e.movementX) > 4) this.usingPad = false; const c = v => Math.max(-250, Math.min(250, v)); this.lx += c(e.movementX) * .0023; this.ly += c(e.movementY) * .0023; } });
       this.off.push(() => { if (document.pointerLockElement === pad) document.exitPointerLock(); });
     }
   }

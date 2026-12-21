@@ -2,16 +2,10 @@ import { release } from './gfx.js';
 import { T, box, cyl, ball, mat, makeChar, gun, knifeMesh, lights, draw, view, label, wipe } from './world.js';
 import { Controls, TOUCH } from './controls.js';
 import { snd } from './audio.js';
+import { slide, floorAt, ray, hitBox } from './solid.js';
 const hud = document.getElementById('hud');
 const lerpA = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const r2 = v => Math.round(v * 100) / 100;
-/* ---- tiny physics: circles against boxes ---- */
-const hitBox = (b, x, z, r, y) => y < b.h - STEP && x > b.x - b.w / 2 - r && x < b.x + b.w / 2 + r && z > b.z - b.d / 2 - r && z < b.z + b.d / 2 + r;
-function slide(p, dx, dz, r, boxes) { const y = p.y || 0; if (!boxes.some(b => hitBox(b, p.x + dx, p.z, r, y))) p.x += dx; if (!boxes.some(b => hitBox(b, p.x, p.z + dz, r, y))) p.z += dz; }
-// Steps up to 45 cm are walked up; anything taller blocks you.
-const STEP = .45;
-function floorAt(p, r, boxes) { let y = 0; for (const b of boxes) if (b.h <= (p.y || 0) + STEP && b.h > y && p.x > b.x - b.w / 2 - r && p.x < b.x + b.w / 2 + r && p.z > b.z - b.d / 2 - r && p.z < b.z + b.d / 2 + r) y = b.h; return y; }
-function ray(o, d, x0, x1, y0, y1, z0, z1) { let a = 0, b = 1e9; for (const [p, q, l, h] of [[o.x, d.x, x0, x1], [o.y, d.y, y0, y1], [o.z, d.z, z0, z1]]) { if (Math.abs(q) < 1e-7) { if (p < l || p > h) return 1e9; continue; } let s = (l - p) / q, t = (h - p) / q; if (s > t) [s, t] = [t, s]; a = Math.max(a, s); b = Math.min(b, t); if (a > b) return 1e9; } return a; }
 const rayWorld = (o, d, boxes) => { let m = 60; for (const b of boxes) m = Math.min(m, ray(o, d, b.x - b.w / 2, b.x + b.w / 2, 0, b.h, b.z - b.d / 2, b.z + b.d / 2)); if (d.y < 0) m = Math.min(m, -o.y / d.y); return m; };
 const addBoxes = (s, bs) => bs.forEach(b => b.c && box(s, b.c, b.w, b.h, b.d, b.x, b.h / 2, b.z));
 

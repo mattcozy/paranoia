@@ -1,4 +1,12 @@
-PARANOIA (alpha 4.7.2)
+PARANOIA (alpha 4.8)
+
+NEW IN 4.8 (Gunfight maps rebuilt from Matt's drawings)
+- Dockyard Grid: raised catwalk with stairs, Alpha and Beta platforms, stacked containers, a container you can run through, forklifts.
+- Proving Grounds: watchtower you can climb, trenches, ditch, walk-through pipes, tires, sandbags, real hills.
+- The Baths: flooded centre pool, shower stalls, washrooms, drain pit, broken tile walls.
+- Bargain Morty's: now a gas station store with pumps, checkout, coolers, aisles, stock room, a hole in the wall and a dumpster alley.
+- Maps have real heights now: stairs, ladders, ditches, and you can go under things.
+- PC: the view no longer jumps when the mouse locks.
 
 NEW IN 4.7.2 (guns matched to the drawings)
 - All five guns remodelled from scratch on the traced outlines of Matt's sketches, with gloved hands on them.

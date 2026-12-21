@@ -2,13 +2,15 @@
 
 ## Build order (priority)
 - 4.7 SHIPPED: steady timer, mouse lock on first click/key (+ auto in desktop app), no PC auto-downgrades (hitching), phones capped at Medium (iPhone on Ultra = blank screen), light cap + blank-screen Lite fallback.
-- 4.8 Clutter + mobile: shorter text (lobby, bet/hush/bribe, rules as goal+controls), lobby simplification, phone screen audit + self-repair.
-- 4.9 Quick game fixes: coin (clip, 1s faster, 50/50 check, streak cap 3), Blackjack (hidden, same-time 8s, one hand, hidden +10..15 spike), Cringe 20s/10s, Gunfight 5s gun pick.
-- 5.0 Pistol Duel rebuild.
-- 5.1 Rift Duel rework.
-- 5.2 Knife execution + glass + reveal, Bitter Pill abduction, Getaway steering + exit marker.
-- 5.3 Gunfight gun roles + gritty maps.
-- 5.4 Bots in Gunfight, Rift, Getaway, knife; bot tuning.
+- 4.7.1/4.7.2 SHIPPED: guns from Matt's sketches.
+- 4.8 SHIPPED: four Gunfight maps rebuilt from Matt's drawings.
+- 4.9 Clutter + mobile: shorter text (lobby, bet/hush/bribe, rules as goal+controls), lobby simplification, phone screen audit + self-repair.
+- 5.0 Quick game fixes: coin (clip, 1s faster, 50/50 check, streak cap 3), Blackjack (hidden, same-time 8s, one hand, hidden +10..15 spike), Cringe 20s/10s, Gunfight 5s gun pick.
+- 5.1 Pistol Duel rebuild.
+- 5.2 Rift Duel rework.
+- 5.3 Knife execution + glass + reveal, Bitter Pill abduction, Getaway steering + exit marker.
+- 5.4 Gunfight gun roles.
+- 5.5 Bots in Gunfight, Rift, Getaway, knife; bot tuning.
 
 TOP PRIORITY: less clutter + mobile fixes.
 

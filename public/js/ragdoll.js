@@ -1,6 +1,7 @@
 // Goofy floppy ragdolls. Each screen runs its own (nothing is synced): the body gets launched, tumbles,
 // bounces, flails, then flops flat and wobbles. Explosions can launch a body again.
 import { T, Q } from './gfx.js';
+import { over } from './solid.js';
 const UP = new T.Vector3(0, 1, 0), TMP = new T.Vector3(), TMQ = new T.Quaternion(), E = new T.Euler(), HALF = .9;
 const rn = (a = 1) => (Math.random() * 2 - 1) * a;
 const LIMBS = ['armL', 'armR', 'legL', 'legR', 'head', 'torso'];
@@ -20,8 +21,8 @@ export class Ragdoll {
     this.flatSide = Math.random() < .5 ? 1 : -1;
   }
   kick(x, y, z, r = 4, power = 3) { if (!this.on) return; const d = TMP.set(this.p.x - x, 0, this.p.z - z), dist = d.length(); if (dist > r) return; const f = (1 - dist / r) * power; d.normalize(); this.v.x += d.x * f * 3.2; this.v.z += d.z * f * 3.2; this.v.y += 3 + f * 2.5; this.w.x += rn(10) * f; this.w.z += rn(10) * f; this.rest = 0; for (const k in this.L) { this.L[k].vx += rn(20); this.L[k].vz += rn(20); } }
-  inBox(x, z, y) { for (const b of this.boxes) if (b.h > y + .45 && x > b.x - b.w / 2 - .25 && x < b.x + b.w / 2 + .25 && z > b.z - b.d / 2 - .25 && z < b.z + b.d / 2 + .25) return b; return null; }
-  floor(x, z, y) { let f = this.base; for (const b of this.boxes) if (b.h <= y + .3 && b.h > f && x > b.x - b.w / 2 - .2 && x < b.x + b.w / 2 + .2 && z > b.z - b.d / 2 - .2 && z < b.z + b.d / 2 + .2) f = b.h; return f; }
+  inBox(x, z, y) { for (const b of this.boxes) if (b.h > y + .45 && (b.b == null || b.b < y + .9) && over(b, x, z, .25)) return b; return null; }
+  floor(x, z, y) { let f = this.boxes.gh ? this.boxes.gh(x, z) : this.base; for (const b of this.boxes) if (b.h <= y + .3 && b.h > f && over(b, x, z, .2)) f = b.h; return f; }
   stop() { this.on = false; const c = this.c; for (const k of LIMBS) if (c[k]) c[k].rotation.set(0, 0, 0); }
   update(dt) {
     if (!this.on) return false; dt = Math.min(dt, .05); this.t += dt; const c = this.c, ox = this.p.x, oz = this.p.z;
