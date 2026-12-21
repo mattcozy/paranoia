@@ -1,4 +1,8 @@
-PARANOIA (alpha 4.7)
+PARANOIA (alpha 4.7.1)
+
+NEW IN 4.7.1 (new guns)
+- All five guns rebuilt from Matt's sketches. Names and stats unchanged, except The Buckler is now the Virtual Bucker.
+- Camos: AMX 27 silver (iron sights, no dot), Sonic Ripper red, 769 obsidian, SN-PR67 damascus, Virtual Bucker gold.
 
 NEW IN 4.7 (fixes from the playtest)
 - Mini game timer no longer flickers or jumps.
@@ -106,7 +110,7 @@ NEW IN 3.5 (new guns)
 - Sonic Ripper (SMG): silenced, so it's much quieter. 40-round mag, slightly faster fire.
 - 769 (shotgun): over-under double barrel. Two quick shots, then a fast reload. More pellets per shot.
 - SN-PR67 (sniper): bolt-action with a big scope in a teal and indigo wave finish.
-- The Buckler (grenade launcher): six-round drum, slow reload.
+- Virtual Bucker (grenade launcher): six-round drum, slow reload.
 
 NEW IN 3.4
 - No enemy markers or floating health bars in the shooter games. You have to find them yourself.
