@@ -17,7 +17,8 @@ const btn = (t, f, c = '', p = {}) => h('button', { type: 'button', class: 'btn 
 let tT; const toast = t => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(tT); tT = setTimeout(() => $('toast').classList.remove('on'), 3200); };
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, sg() { try { return JSON.parse(sessionStorage.getItem('pn')); } catch { return null; } }, ss(v) { try { v ? sessionStorage.setItem('pn', JSON.stringify(v)) : sessionStorage.removeItem('pn'); } catch {} } };
 let mOn = false; function boot() { unlock(); const c = context(); if (c && !mOn) { mOn = true; MU.attach(c); MU.setLevel(1); tune2(); } }
-function tune2() { if (!mOn) return; if (!S) return MU.play(0, 0, false); MU.play(S.song.n, S.song.pos + (performance.now() - S.at), S.song.on && !isMuted()); const g = S.turn && S.turn.game, inG = S.phase === 'game'; MU.setLevel(inG ? (g === 'knife' || g === 'cringe' ? 0 : .38) : 1); }
+const homeSong = Math.floor(Math.random() * 18), homeT0 = performance.now();
+function tune2() { if (!mOn) return; if (!S) { MU.setLevel(.8); return MU.play(homeSong, performance.now() - homeT0, !isMuted()); } MU.play(S.song.n, S.song.pos + (performance.now() - S.at), S.song.on && !isMuted()); const g = S.turn && S.turn.game, inG = S.phase === 'game'; MU.setLevel(inG ? (g === 'knife' || g === 'cringe' ? 0 : .38) : 1); }
 setInterval(tune2, 1000);
 for (const e of ['pointerdown', 'pointerup', 'click', 'keydown', 'touchend']) addEventListener(e, boot, { passive: true, capture: true });
 // Closing the tab by accident (Ctrl+W, a stray swipe) mid-night asks first. Leaving through the menu doesn't.
