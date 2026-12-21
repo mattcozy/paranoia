@@ -31,8 +31,13 @@ export class Controls {
       if (o.gun) { const tap = (c, t, k) => { const x = add('tb s ' + c, t); on(x, 'pointerdown', e => { e.preventDefault(); if (k === 'ads') { this.adsOn = !this.adsOn; x.classList.toggle('on', this.adsOn); } else this.act[k] = true; }); return x; }; tap('g1', 'AIM', 'ads'); tap('g2', 'SLIDE', 'slide'); tap('g3', 'LOAD', 'reload'); tap('g4', 'SWAP', 'swap'); hud.classList.add('gunpad'); }
       if (o.jump) { const j = add('tb b', 'JUMP'); on(j, 'pointerdown', e => { e.preventDefault(); this.talt = true; }); for (const n of ['pointerup', 'pointercancel']) on(j, n, () => { this.talt = false; }); }
     } else {
-      const lock = () => { if (pointer() || o.still) return; In.pad = false; this.usingPad = false; try { const p = pad.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch {} }; let drag = false;
-      on(pad, 'mousedown', e => { if (pointer()) return; if (!o.still && document.pointerLockElement !== pad) { lock(); drag = true; } if (e.button === 0) { this.mfire = true; this.press = true; } if (e.button === 2) this.mads = true; });
+      // Mouse lock: the first click anywhere on the game (even on a rules card or tip) or the first movement key grabs the mouse.
+      // Chrome refuses a lock for about a second after one ends, so a refused lock quietly retries on the next input.
+      const lock = () => { if (pointer() || o.still || document.pointerLockElement === pad) return; In.pad = false; this.usingPad = false; try { pad.focus && pad.focus({ preventScroll: true }); const p = pad.requestPointerLock({ unadjustedMovement: false }); if (p && p.catch) p.catch(() => {}); } catch {} }; let drag = false;
+      const ui = t => t && t.closest && t.closest('button,a,input,select,textarea,.sabbox,.menu,.modal,.dlg,[data-ui]');
+      on(window, 'mousedown', e => { if (pointer() || ui(e.target)) return; const was = document.pointerLockElement === pad; if (!o.still && !was) { lock(); drag = true; } if (e.target !== pad && !was) return; if (e.button === 0) { this.mfire = true; this.press = true; } if (e.button === 2) this.mads = true; }, true);
+      on(window, 'keydown', e => { if (!e.repeat && /^(Key[WASD]|Space|Arrow)/.test(e.code) && !ui(document.activeElement)) lock(); });
+      lock(); if (window.pnDesktop && pnDesktop.lockMouse && !o.still) setTimeout(() => pnDesktop.lockMouse(), 50);
       on(window, 'mouseup', e => { if (e.button === 2) this.mads = false; else { this.mfire = false; drag = false; } }); on(window, 'wheel', () => { if (o.gun && performance.now() - (this.whl || 0) > 350) { this.whl = performance.now(); this.act.swap = true; } }, { passive: true }); on(pad, 'contextmenu', e => e.preventDefault());
       on(window, 'mousemove', e => { if (document.pointerLockElement === pad || drag || (o.still && !pointer())) { if (this.usingPad && Math.abs(e.movementX) > 4) this.usingPad = false; const c = v => Math.max(-250, Math.min(250, v)); this.lx += c(e.movementX) * .0023; this.ly += c(e.movementY) * .0023; } });
       this.off.push(() => { if (document.pointerLockElement === pad) document.exitPointerLock(); });

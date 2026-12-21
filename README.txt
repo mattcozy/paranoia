@@ -1,4 +1,11 @@
-PARANOIA (alpha 4.6)
+PARANOIA (alpha 4.7)
+
+NEW IN 4.7 (fixes from the playtest)
+- Mini game timer no longer flickers or jumps.
+- PC: the mouse locks on your first click anywhere or first W/A/S/D press (the desktop app locks it by itself).
+- PC: no more automatic quality drops mid-game; they caused stutter in the shooters.
+- Phones: graphics top out at Medium (Ultra could leave an iPhone with a blank screen), fewer lights,
+  and if a 3D game ever comes out blank the phone switches itself to Lite.
 
 NEW IN 4.6 (bots, phone hosting)
 - Host lobby: "Add a bot" fills empty seats (up to 8). Tap the X on a bot to remove it.

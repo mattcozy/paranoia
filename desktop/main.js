@@ -67,6 +67,8 @@ ipcMain.on('copy', (e, v) => clipboard.writeText(String(v || '')));
 ipcMain.on('open', (e, v) => { if (/^https:\/\//.test(v)) shell.openExternal(v); });
 ipcMain.on('fullscreen', () => win.setFullScreen(!win.isFullScreen()));
 ipcMain.on('launcher', () => backToLauncher());
+// The desktop app can grab the mouse as a mini game starts, without waiting for a click.
+ipcMain.on('lockMouse', e => { e.sender.executeJavaScript("(() => { const p = document.querySelector('.pad'); if (p && document.pointerLockElement !== p) { const r = p.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } })()", true).catch(() => {}); });
 
 // Updates. Windows installs them by itself in the background. Macs need a paid Apple certificate for that,
 // so on a Mac the launcher just says a new version is out with a button to the download page.

@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld('pnDesktop', {
   open: v => ipcRenderer.send('open', v),
   fullscreen: () => ipcRenderer.send('fullscreen'),
   launcher: () => ipcRenderer.send('launcher'),
+  lockMouse: () => ipcRenderer.send('lockMouse'),
   onStatus: f => ipcRenderer.on('status', (e, d) => f(d))
 });
