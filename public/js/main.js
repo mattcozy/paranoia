@@ -35,17 +35,21 @@ for (const k of ['gesturestart', 'gesturechange', 'gestureend']) document.addEve
 // Where the game server is. Served by a host's own computer: the same address. Served from the permanent free link
 // (GitHub Pages): the host's tunnel address, from the invite link's h= or looked up from the room code on the relay.
 const CFG = window.PN || {}, STATIC = !!CFG.static, QS = new URLSearchParams(location.search);
-let SV = (QS.get('h') || store.get('pn_h') || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+let relayTry = null;
+let SV = (QS.get('h') || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 if (QS.get('h')) store.set('pn_h', SV);
-const wsURL = () => STATIC ? `wss://${SV}/` : location.href.replace(/^http/, 'ws').replace(/[?#].*$/, '');
+// CFG.cloud: the free cloud server (Cloudflare). Rooms made from the permanent link live there; a PC host's room
+// is reached through its own link (SV) instead.
+const CLOUD = (CFG.cloud || '').replace(/\/$/, '');
+const wsURL = w => { if (STATIC && SV) return `wss://${SV}/`; if (STATIC && CLOUD) { const code = w && w.t === 'join' ? w.code : w && w.t === 'create' ? '' : id && id.code; return `${CLOUD.replace(/^http/, 'ws')}/ws?${code ? 'room=' + encodeURIComponent(String(code).toUpperCase()) : 'new=1'}`; } return location.href.replace(/^http/, 'ws').replace(/[?#].*$/, ''); };
 async function lookup(code) { if (!CFG.relay || !CFG.topic) return ''; try { const r = await fetch(`${CFG.relay}/${CFG.topic}${code.toUpperCase()}/json?poll=1&since=12h`); const lines = (await r.text()).trim().split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(m => m && m.event === 'message'); const last = lines[lines.length - 1]; if (!last) return ''; const o = JSON.parse(last.message); return /^[a-z0-9.-]+\.trycloudflare\.com$/.test(o.host) ? o.host : ''; } catch { return ''; } }
 // invite links always point at the permanent address when there is one, so phones can install it to the home screen
-const invite = (code, tunnel) => { const base = CFG.pages || `${location.origin}${location.pathname}`; const hh = STATIC ? SV : (tunnel || '').replace(/^https:\/\//, ''); return CFG.pages && hh ? `${base}?r=${code}&h=${hh}` : hh ? `https://${hh}/?r=${code}` : `${base}?r=${code}`; };
+const invite = (code, tunnel) => { if (STATIC && !SV) return `${CFG.pages || location.origin + location.pathname}?r=${code}`; const base = CFG.pages || `${location.origin}${location.pathname}`; const hh = STATIC ? SV : (tunnel || '').replace(/^https:\/\//, ''); return CFG.pages && hh ? `${base}?r=${code}&h=${hh}` : hh ? `https://${hh}/?r=${code}` : `${base}?r=${code}`; };
 let ws, S = null, id = store.sg(), tries = 0, deadline = 0, want = null, dead = false;
 const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
 function connect(first) {
   want = first || null; dead = false; if (ws) { ws.onclose = null; ws.close(); }
-  ws = new WebSocket(wsURL()); const me = ws;
+  ws = new WebSocket(wsURL(want)); const me = ws;
   ws.onopen = () => { tries = 0; setTimeout(doPing, 1200); if (want) send(want); else if (id) send({ t: 'rejoin', ...id }); want = null; };
   ws.onmessage = e => onMsg(JSON.parse(e.data));
   ws.onclose = () => { if (me !== ws || dead) return; if (!id) { if (first) homeErr('Can’t reach the game server. Try again.'); return; } if (tries++ === 1) toast('Connection dropped. Getting you back in…'); setTimeout(() => { if (me === ws) connect(); }, Math.min(4000, 400 + tries * 500)); };
@@ -60,7 +64,7 @@ function leave(why) { dead = true; id = null; store.ss(null); S = null; game && 
 function onMsg(m) {
   if (m.t === 'state') { const first = !S, was = S; S = m; setLooks(m.players); { const me = m.players.find(p => p.id === m.you), mine = store.get('pn_look'); if (m.phase === 'lobby' && me && Array.isArray(mine) && JSON.stringify(mine) !== JSON.stringify(me.look) && !sentLook) { sentLook = true; send({ t: 'look', look: mine }); } } if (first) setTimeout(() => dev('device', about()), 2500); if (m.phase === 'write' && m.round === 1 && (!was || was.phase !== 'write') && store.get('pn_rules') !== m.code) { store.set('pn_rules', m.code); setTimeout(() => rulesCard(true), 600); } m.at = performance.now();  deadline = m.left ? performance.now() + m.left : 0; if (first) wake(); render(); try { drawBoard(was); } catch (e) { console.error(e); } }
   else if (m.t === 'hi') { id = { code: m.code, token: m.token }; store.ss(id); store.set('pn_last', { ...id, at: Date.now(), h: STATIC ? SV : '' }); history.replaceState(null, '', '?r=' + m.code); }
-  else if (m.t === 'err') { dead = true; homeErr(m.why); }
+  else if (m.t === 'err') { dead = true; if (relayTry && /No room with that code/.test(m.why || '')) { const rt = relayTry; relayTry = null; homeErr('Finding that room…'); lookup(rt.code).then(hh => { if (!hh) return homeErr(`Couldn’t find room ${rt.code.toUpperCase()}. Check the code, or ask for the invite link.`); SV = hh; store.set('pn_h', SV); hErr = ''; connect({ t: 'join', name: rt.name, code: rt.code }); }); return; } relayTry = null; homeErr(m.why); }
   else if (m.t === 'gone') { store.set('pn_last', null); leave('That room closed, or you were gone too long. Join again with the code.'); }
   else if (m.t === 'bye') leave(m.why);
   else if (m.t === 'setrank') { setProg(m.lv, m.pr, m.xp); rankSent = ''; xpTick(); toast(`The host set your rank to level ${m.lv}${m.pr ? ', prestige ' + m.pr : ''}.`); if (editing) render(); }
@@ -285,11 +289,11 @@ let hErr = ''; function homeErr(t) { hErr = t; key === 'home' && upd && upd(); }
 function homeView() {
   const r = new URLSearchParams(location.search).get('r') || '', lastR = store.get('pn_last'), name = h('input', { maxlength: 12, autocomplete: 'off', placeholder: 'Up to 12 letters', value: store.get('pn_name') || '', 'aria-label': 'Your name' }), code = h('input', { class: 'code', maxlength: 4, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'CODE', value: r.toUpperCase(), 'aria-label': 'Room code' });
   const go = async t => { const n = name.value.trim(); hErr = ''; if (!n) { name.focus(); return homeErr('Type a name first.'); } if (t === 'join' && code.value.trim().length !== 4) { code.focus(); return homeErr('Room codes are 4 letters.'); } store.set('pn_name', n); id = null;
-    if (STATIC) { if (!SV || QS.get('r') !== code.value.toUpperCase()) { homeErr('Finding that room…'); const hh = await lookup(code.value); if (!hh) return homeErr(`Couldn’t find room ${code.value.toUpperCase()}. Ask the host for their invite link, or check the code.`); SV = hh; store.set('pn_h', SV); } hErr = ''; }
+    if (STATIC) { if (t === 'create') SV = ''; else if (SV && QS.get('r') === code.value.toUpperCase()) { /* invite link from a PC host */ } else if (CLOUD) { SV = ''; relayTry = { name: n, code: code.value }; } else { homeErr('Finding that room…'); const hh = await lookup(code.value); if (!hh) return homeErr(`Couldn’t find room ${code.value.toUpperCase()}. Ask the host for their invite link, or check the code.`); SV = hh; store.set('pn_h', SV); } hErr = ''; }
     connect({ t, name: n, code: code.value }); upd(); };
   code.addEventListener('keydown', e => e.key === 'Enter' && go('join'));
-  const out = [h('h1', { style: 'font-size:clamp(38px,11vw,58px);color:var(--red)' }, 'Paranoia'), h('p', {}, 'Somebody in this room said your name. Probably.'), h('label', {}, 'Your name', name), h('div', { class: 'row' }, h('div', { class: 'grow' }, code), btn('Join', () => go('join'))), STATIC ? (CFG.releases ? h('a', { class: 'btn alt', href: CFG.releases, target: '_blank', rel: 'noopener' }, 'Want to host? Get the desktop app') : null) : btn('Create a room', () => go('create'), 'alt'), live(() => hErr ? h('p', { role: 'alert', style: 'color:#a62c0e;font-weight:700' }, hErr) : null)];
-  if (lastR && lastR.token && Date.now() - lastR.at < 6 * 36e5) out.push(btn(`Get back into ${lastR.code}`, () => { if (lastR.h) SV = lastR.h; id = { code: lastR.code, token: lastR.token }; store.ss(id); connect(); }, 'line small'));
+  const out = [h('h1', { style: 'font-size:clamp(38px,11vw,58px);color:var(--red)' }, 'Paranoia'), h('p', {}, 'Somebody in this room said your name. Probably.'), h('label', {}, 'Your name', name), h('div', { class: 'row' }, h('div', { class: 'grow' }, code), btn('Join', () => go('join'))), STATIC && !CLOUD ? (CFG.releases ? h('a', { class: 'btn alt', href: CFG.releases, target: '_blank', rel: 'noopener' }, 'Want to host? Get the desktop app') : null) : btn('Create a room', () => go('create'), 'alt'), live(() => hErr ? h('p', { role: 'alert', style: 'color:#a62c0e;font-weight:700' }, hErr) : null)];
+  if (lastR && lastR.token && Date.now() - lastR.at < 6 * 36e5) out.push(btn(`Get back into ${lastR.code}`, () => { SV = lastR.h || ''; id = { code: lastR.code, token: lastR.token }; store.ss(id); connect(); }, 'line small'));
   // phones on the permanent link: offer to install it to the home screen
   const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
   if (STATIC && !standalone) { const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

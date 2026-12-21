@@ -1,7 +1,8 @@
 'use strict';
 // Rules for every mini game. The server decides hits, votes, cards and winners.
-const fs = require('fs'), path = require('path'), C = require('./content');
-const PARK = JSON.parse(fs.readFileSync(path.join(__dirname, 'public/js/parkdata.js'), 'utf8').replace(/^\s*export default\s*/, ''));
+const C = require('./content');
+// Same park layout the browser uses (public/js/parkdata.js), as JSON so the cloud server can bundle it.
+const PARK = require('./parkdata.json');
 const rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -44,7 +45,7 @@ class Gunfight extends Mini {
   static rules = 'Pick a class. Each gun is good for one life: die and it’s gone, and you get one you haven’t used (swap while you wait to respawn). Run out and it’s pistol only. Headshots hurt more. First to 3 kills.';
   start() {
     const z = v => ({ [this.a]: v, [this.b]: v }); this.k = z(0); this.hp = z(100); this.hitAt = z(0); this.dead = z(0); this.safe = z(0); this.last = z(0); this.dmg = z(0); this.cls = {}; this.used = { [this.a]: new Set(), [this.b]: new Set() }; this.eq = {}; this.had = { [this.a]: new Set(), [this.b]: new Set() }; this.eqT = {}; this.roll(this.a); this.roll(this.b);
-    this.map = process.env.PARANOIA_MAP || pick(['market', 'dock', 'pit', 'showers']); this.go('pick', 12000, () => this.count());
+    this.map = ((typeof process !== 'undefined' && process.env.PARANOIA_MAP) || '') || pick(['market', 'dock', 'pit', 'showers']); this.go('pick', 12000, () => this.count());
   }
   count() { for (const p of [this.a, this.b]) { if (this.cls[p] == null) this.cls[p] = rnd(5); this.used[p].add(this.cls[p]); } this.load(() => this.go('count', 3800, () => this.go('play', 90000, () => this.time()))); }
   time() { const x = this.k[this.a], y = this.k[this.b]; if (x !== y) return this.finish(x > y ? this.a : this.b, `${Math.max(x, y)} to ${Math.min(x, y)}`); const p = Math.round(this.dmg[this.a]), q = Math.round(this.dmg[this.b]); p === q ? this.tie('Tied on kills and damage') : this.finish(p > q ? this.a : this.b, `Tied on kills, ${Math.max(p, q)} damage to ${Math.min(p, q)}`); }

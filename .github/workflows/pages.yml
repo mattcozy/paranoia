@@ -27,7 +27,7 @@ jobs:
           OWNER=$(echo "${GITHUB_REPOSITORY%%/*}" | tr '[:upper:]' '[:lower:]')
           NAME="${GITHUB_REPOSITORY#*/}"
           cat > _site/config.js <<JS
-          window.PN = { static: true, pages: "https://${OWNER}.github.io/${NAME}/", releases: "https://github.com/${GITHUB_REPOSITORY}/releases/latest", relay: "https://ntfy.sh", topic: "paranoia-party-rooms-v1-" };
+          window.PN = { static: true, cloud: "https://paranoia.mattcozy.workers.dev", pages: "https://${OWNER}.github.io/${NAME}/", releases: "https://github.com/${GITHUB_REPOSITORY}/releases/latest", relay: "https://ntfy.sh", topic: "paranoia-party-rooms-v1-" };
           JS
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5

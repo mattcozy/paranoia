@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), https = require('https'), { execSync } = require('child_process');
 const D = path.join(__dirname, '..'), ROOT = path.join(D, '..'), G = path.join(D, 'game');
 fs.rmSync(G, { recursive: true, force: true }); fs.mkdirSync(G);
-for (const f of ['server.js', 'games.js', 'content.js']) fs.copyFileSync(path.join(ROOT, f), path.join(G, f));
+for (const f of ['server.js', 'core.js', 'games.js', 'content.js', 'parkdata.json']) fs.copyFileSync(path.join(ROOT, f), path.join(G, f));
 fs.cpSync(path.join(ROOT, 'public'), path.join(G, 'public'), { recursive: true });
 const repo = process.env.GITHUB_REPOSITORY || process.env.PARANOIA_REPO || '';
 const [owner, name] = repo.split('/');

@@ -1,0 +1,7 @@
+{
+  "name": "paranoia-cloud",
+  "private": true,
+  "description": "Paranoia's free cloud game server (Cloudflare Workers + Durable Objects)",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}
