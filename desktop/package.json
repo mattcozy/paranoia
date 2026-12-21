@@ -23,13 +23,81 @@
   "build": {
     "appId": "com.mattcozy.paranoia",
     "productName": "Paranoia",
-    "files": ["main.js", "preload.js", "launcher.html", "launcher.css", "config.json", "game/**/*", "icon.png", "node_modules/**/*"],
+    "files": [
+      "main.js",
+      "preload.js",
+      "launcher.html",
+      "launcher.css",
+      "config.json",
+      "game/**/*",
+      "icon.png",
+      "node_modules/**/*"
+    ],
     "asarUnpack": [],
-    "extraResources": [{ "from": "bin/${os}-${arch}", "to": "bin", "filter": ["**/*"] }],
-    "directories": { "output": "dist", "buildResources": "build" },
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.png", "artifactName": "Paranoia-Setup-${version}.${ext}" },
-    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "shortcutName": "Paranoia" },
-    "mac": { "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }, { "target": "zip", "arch": ["x64", "arm64"] }], "icon": "build/icon.png", "category": "public.app-category.games", "identity": "-", "artifactName": "Paranoia-${version}-mac-${arch}.${ext}" },
-    "publish": [{ "provider": "github", "releaseType": "release" }]
+    "extraResources": [
+      {
+        "from": "bin/${os}-${arch}",
+        "to": "bin",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Paranoia-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Paranoia"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.games",
+      "identity": "-",
+      "artifactName": "Paranoia-${version}-mac-${arch}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "mattcozy",
+        "repo": "paranoia",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mattcozy/paranoia.git"
   }
 }
