@@ -84,6 +84,7 @@ for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) if (PARK.boxes.some(b 
 const cell = (x, z) => clamp(Math.round((z + PARK.hz) / GS), 0, GH - 1) * GW + clamp(Math.round((x + PARK.hx) / GS), 0, GW - 1);
 function flow(x, z) { const d = new Int16Array(GW * GH).fill(-1), q = [cell(x, z)]; d[q[0]] = 0; for (let h = 0; h < q.length; h++) { const c = q[h], i = c % GW, j = (c / GW) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= GW || v >= GH) continue; const n = v * GW + u; if (d[n] >= 0 || SOLIDG[n]) continue; d[n] = d[c] + 1; q.push(n); } } return d; }
 const GUNS = [0, 1, 2], AMMO = [60, 70, 14];
+const sees = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / .25); for (let s = 1; s < n; s++) { const t = s / n; if (SOLIDG[cell(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t)]) return false; } return true; };
 class Zombies extends Mini {
   static id = 'zombies'; static title = 'Last Night'; static bets = true; static sab = ['flip', 'shake', 'ink'];
   static rules = 'One trailer park, one horde, two of you. Grab guns, grab drops, outlive the other one.';
@@ -95,7 +96,7 @@ class Zombies extends Mini {
   drop(k, x, z, g) { this.items.push({ i: this.id++, k, x: r2(x), z: r2(z), g, t: this.now + (k === 'gun' ? 1e9 : 11000) }); }
   spawn() { const s = PARK.spawns.filter(q => [this.a, this.b].every(p => Math.hypot(q[0] - this.pos[p].x, q[1] - this.pos[p].z) > 9)), q = pick(s.length ? s : PARK.spawns), el = (this.now - this.t0) / 1000, run = Math.random() < (el < 15 ? .08 : .22); this.Z.push({ i: this.id++, x: q[0] + Math.random() * .6 - .3, z: q[1] + Math.random() * .6 - .3, r: run ? 1 : 0, hp: run ? 40 : 80 + el * .6, v: run ? 4.1 + Math.random() * .5 : 1.6 + Math.random() * .5 + el * .015, cd: 0, st: 0 }); }
   tick() {
-    const now = this.now, dt = Math.min(.15, (now - this.tk) / 1000); this.tk = now; if (this.stage !== 'play') return; const el = (now - this.t0) / 1000;
+    const now = this.now, dt = Math.min(.15, (now - this.tk) / 1000); this.tk = now; if (this.stage !== 'play') return; const el = (now - this.t0) / 1000; for (const id of [this.a, this.b]) { const q = this.room.get(id); if (q && q.bot) this.bot(id, dt); }
     this.sp -= dt; if (this.sp <= 0 && this.Z.length < Math.min(30, 8 + el * .45)) { this.sp = Math.max(.35, 1.1 - el * .014); this.spawn(); }
     if (now - this.gt > 260) { this.gt = now; this.fl = { [this.a]: flow(this.pos[this.a].x, this.pos[this.a].z), [this.b]: flow(this.pos[this.b].x, this.pos[this.b].z) }; } if (this.bait && now > this.bait.t) this.bait = null;
     for (const z of this.Z) {
@@ -115,6 +116,31 @@ class Zombies extends Mini {
     this.cast({ e: 'take', who: t, k: it.k, g: it.g, n: it.k === 'gun' ? AMMO[it.g] : 0, hp: Math.round(this.hp[t]), x: it.x, z: it.z });
   }
   snap() { this.room.cast({ t: 'rt', f: 'z', d: ['h', this.kl[this.a], this.kl[this.b], Math.max(0, Math.round(this.hp[this.a])), Math.max(0, Math.round(this.hp[this.b])), this.bait ? this.bait.who : 0, this.items.map(i => [i.i, i.k, i.x, i.z, i.g ?? 0]), this.Z.map(z => [z.i, r2(z.x), r2(z.z), z.r, z.st > 0 ? 1 : 0])] }); }
+  // A bot survivor: grab a gun, keep its distance from the horde, shoot what it can see.
+  bot(id, dt) {
+    const B = this.bots || (this.bots = {}), b = B[id] || (B[id] = { yaw: 0, ammo: 0, g: 5, aim: 0, wp: null, wpT: 0, ff: null, ffT: 0, ffK: '', send: 0, miss: 0 }), me = this.pos[id], now = this.now;
+    if (this.gun[id] !== b.g) { b.g = this.gun[id]; b.ammo = b.g === 5 ? 1e9 : AMMO[b.g]; }
+    let near = null, nd = 1e9; for (const z of this.Z) { const d = Math.hypot(z.x - me.x, z.z - me.z); if (d < nd) { nd = d; near = z; } }
+    // where to go: a gun if it only has the pistol, health if it's hurting, otherwise a spot away from the horde
+    let tgt = null; const items = this.items.filter(i => !i.got), close = k => items.filter(i => i.k === k).sort((u, v) => Math.hypot(u.x - me.x, u.z - me.z) - Math.hypot(v.x - me.x, v.z - me.z))[0];
+    if (this.gun[id] === 5) tgt = close('gun'); if (!tgt && this.hp[id] < 90) tgt = close('health'); if (!tgt && nd > 5) tgt = close('shock') || null;
+    if (!tgt) { if (!b.wp || now > b.wpT || Math.hypot(b.wp.x - me.x, b.wp.z - me.z) < 1.5) { const opts = PARK.guns.concat(PARK.players).map(([x, z]) => ({ x, z, s: Math.min(...this.Z.map(q => Math.hypot(q.x - x, q.z - z)), 30) - Math.hypot(x - me.x, z - me.z) * .25 })); opts.sort((u, v) => v.s - u.s); b.wp = opts[rnd(Math.min(3, opts.length))]; b.wpT = now + 4000 + rnd(3000); } tgt = b.wp; }
+    // walk the grid toward the target, and step sideways off any zombie that gets too close
+    const k = cell(tgt.x, tgt.z); if (b.ffK !== k || now > b.ffT) { b.ff = flow(tgt.x, tgt.z); b.ffK = k; b.ffT = now + 700; }
+    const f = b.ff, c = cell(me.x, me.z), i = c % GW, j = (c / GW) | 0; let mx = tgt.x - me.x, mz = tgt.z - me.z, best = f[c] < 0 ? 9999 : f[c];
+    for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) { if (!u && !v) continue; const x = i + u, y = j + v; if (x < 0 || y < 0 || x >= GW || y >= GH) continue; const n = f[y * GW + x]; if (n < 0 || (u && v && (SOLIDG[j * GW + x] || SOLIDG[y * GW + i]))) continue; const w = n + (u && v ? .4 : 0); if (w < best) { best = w; mx = x * GS - PARK.hx - me.x; mz = y * GS - PARK.hz - me.z; } }
+    let l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l;
+    for (const z of this.Z) { const ex = me.x - z.x, ez = me.z - z.z, e = Math.hypot(ex, ez); if (e < 3.2 && e > .01) { mx += ex / e * (3.2 - e) * .9; mz += ez / e * (3.2 - e) * .9; } }
+    l = Math.hypot(mx, mz); const sp = 4.4, moving = l > .05 && Math.hypot(tgt.x - me.x, tgt.z - me.z) > .6;
+    if (moving) { const sx = mx / l * sp * dt, sz = mz / l * sp * dt; if (!PARK.boxes.some(q => inBox(q, me.x + sx, me.z, .3))) me.x = clamp(me.x + sx, -14.6, 14.6); if (!PARK.boxes.some(q => inBox(q, me.x, me.z + sz, .3))) me.z = clamp(me.z + sz, -10.6, 10.6); }
+    // shoot the closest zombie it can see; it misses about a third of the time
+    const g = this.gun[id], q = WEP[g]; let face = moving ? Math.atan2(-mx, -mz) : b.yaw;
+    if (near && nd < 13 && sees(me.x, me.z, near.x, near.z)) { face = Math.atan2(-(near.x - me.x), -(near.z - me.z)); if (now - this.last[id] >= q.gap * 1.25 && now > b.aim) { b.aim = now + 120 + rnd(220); const hit = Math.random() < .68, head = hit && Math.random() < .2, ex = near.x + (hit ? 0 : Math.random() * 2 - 1), ez = near.z + (hit ? 0 : Math.random() * 2 - 1);
+        this.room.cast({ t: 'rt', f: id, d: ['s', g, r2(ex), head ? 1.6 : 1.1, r2(ez)] }, id); if (hit) this.msg(id, { a: 'zhit', w: g, z: [[near.i, head ? 1 : 0, q.n ? 4 + rnd(4) : 1]] }); else this.last[id] = now;
+        if (g !== 5 && --b.ammo <= 0) this.msg(id, { a: 'drop' }); } }
+    b.yaw += (((face - b.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 10);
+    if (now > b.send) { b.send = now + 110; this.room.cast({ t: 'rt', f: id, d: ['p', r2(me.x), 0, r2(me.z), r2(b.yaw), 0, moving ? 1 : 0, g, 0] }, id); }
+  }
   rt(pid, d) { if (d[0] === 'p') this.pos[pid] = { x: clamp(num(d[1]), -15, 15), y: num(d[2]), z: clamp(num(d[3]), -11, 11) }; }
   msg(pid, m) {
     if (m.a === 'drop') { if (this.isF(pid)) this.gun[pid] = 5; return; }
@@ -309,4 +335,4 @@ class Pill extends Mini {
   view(pid) { const rev = this.stage === 'reveal'; return { ...this.base(), fake: this.fake, dealer: this.dealer, taker: this.taker, offer: this.offer, swap: this.swap, poison: pid === this.dealer || rev ? this.poison : null, loser: rev ? this.loser : null }; }
 }
 
-module.exports = { GAMES: { duel: Duel, blackjack: Blackjack, cringe: Cringe, quip: Quip, draw: Draw, fit: Fit, fps: Gunfight, zombies: Zombies, race: Getaway, knife: Knife, rift: Rift, roulette: DeadWeight, pill: Pill }, CARS, rnd, pick, shuffle, clean, num, clamp };
+module.exports = { stick, GAMES: { duel: Duel, blackjack: Blackjack, cringe: Cringe, quip: Quip, draw: Draw, fit: Fit, fps: Gunfight, zombies: Zombies, race: Getaway, knife: Knife, rift: Rift, roulette: DeadWeight, pill: Pill }, CARS, rnd, pick, shuffle, clean, num, clamp };

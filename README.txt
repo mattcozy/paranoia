@@ -1,4 +1,12 @@
-PARANOIA (alpha 4.5)
+PARANOIA (alpha 4.6)
+
+NEW IN 4.6 (bots, phone hosting)
+- Host lobby: "Add a bot" fills empty seats (up to 8). Tap the X on a bot to remove it.
+- Bots write questions, name people, bet, vote, pay hush money, bid, offer bribes and throw things.
+- Bots fight in: Pistol Duel, Blackjack, Last Laugh, Wanted Poster, Fit Check, Dead Weight, Bitter Pill, Last Night.
+  A fight with a bot in it never draws 1v1 Gunfight, Getaway, Rift Duel, Cringe-Off or the quiet one (those come later).
+- If every real person leaves, the bots stop after a minute and the room goes back to the lobby.
+- Free cloud rooms: anyone, phones included, can tap Create a room on the permanent link.
 
 NEW IN 4.5 (desktop app, phone app, free hosting)
 How people play, once this is on GitHub (all free):

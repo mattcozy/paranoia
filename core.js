@@ -20,6 +20,7 @@ function rankLog(dev, name, lv, pr, xp, why) { if (!/^[a-z0-9]{8,24}$/.test(dev 
 function note(t) { const l = `${new Date().toLocaleTimeString()}  ${t}`; console.log('  ' + l); if (ENV.PARANOIA_LOG !== '0') io.append('playtest-log.txt', l + '\n'); }
 /* ---------- rooms ---------- */
 const { GAMES, rnd, pick, shuffle, clean, clamp } = require('./games');
+const BOTS = require('./bots');
 const rooms = new Map();
 const WIN = 200, FREE_BET = 50, SAB_COST = 100, HUSH_MIN = 100, TRACKS = 12, VOTING = ['cringe', 'quip', 'draw', 'fit'];
 class Room {
@@ -33,12 +34,12 @@ class Room {
   sendState(p) { if (p.ws) p.ws.send(JSON.stringify(this.view(p.id))); }
   // money never drops below zero
   pay(id, n) { const p = this.get(id); if (!p) return 0; const was = p.score; p.score = Math.max(0, p.score + Math.round(n)); const d = p.score - was, t = this.turn; if (t && d) { t.gains = t.gains || {}; t.gains[id] = (t.gains[id] || 0) + d; } this.fixAux(); return d; }
-  fixAux() { const on = this.players.filter(p => p.on), top = Math.max(0, ...on.map(p => p.score)), cur = on.find(p => p.id === this.aux); if (cur && cur.score >= top) return; const best = on.filter(p => p.score === top); this.aux = best.length ? (best.find(p => p.id === this.host) || best[0]).id : null; }
+  fixAux() { const on = this.players.filter(p => p.on && !p.bot), top = Math.max(0, ...on.map(p => p.score)), cur = on.find(p => p.id === this.aux); if (cur && cur.score >= top) return; const best = on.filter(p => p.score === top); this.aux = best.length ? (best.find(p => p.id === this.host) || best[0]).id : null; }
   hang(art, who, by) { this.poster = { art, who, by }; this.cast({ t: 'poster', ...this.poster }); }
   view(pid) {
     const t = this.turn, G = t && t.game && GAMES[t.game], ph = this.phase, me = this.get(pid);
     const s = { t: 'state', phase: ph, you: pid, code: this.code, host: this.host, knife: this.knife || 'once', rounds: this.rounds, autoR: this.autoR !== false, round: this.round, left: this.ends ? Math.max(0, this.ends - Date.now()) : 0, min: MIN, aux: this.aux, song: { n: this.song.n, on: this.song.on, pos: Date.now() - this.song.at },
-      players: this.players.map(p => ({ id: p.id, name: p.name, char: p.char, score: p.score, on: p.on, sab: p.sab || 0, fit: p.fit || null, look: p.look || null, rank: p.rank || null })), order: this.order || [] }; if (ph === 'final') s.awards = this.awardList || [];
+      players: this.players.map(p => ({ id: p.id, name: p.name, char: p.char, score: p.score, on: p.on, sab: p.sab || 0, fit: p.fit || null, look: p.look || null, rank: p.rank || null, bot: !!p.bot })), order: this.order || [] }; if (ph === 'final') s.awards = this.awardList || [];
     if (ph === 'write') { const i = this.order.indexOf(pid); s.to = i < 0 ? null : this.order[(i + 1) % this.order.length]; s.sent = this.order.filter(x => this.qs[x]); s.mine = !!this.qs[pid]; s.ideas = me.ideas; }
     if (t) {
       const knows = pid === t.ans || pid === t.ask || (t.told && t.told[pid]), open = ph === 'reveal' && t.out;
@@ -55,7 +56,7 @@ class Room {
     if (ph === 'game' && this.game) s.game = this.game.view(pid);
     return s;
   }
-  fixHost() { const h = this.get(this.host); if (!h || !h.on) { const n = this.players.find(p => p.on); if (n) this.host = n.id; } this.fixAux(); }
+  fixHost() { const h = this.get(this.host); if (!h || !h.on || h.bot) { const n = this.players.find(p => p.on && !p.bot); if (n) this.host = n.id; } this.fixAux(); }
   st(id) { const S = this.stats || (this.stats = {}); return S[id] || (S[id] = { won: 0, lost: 0, betW: 0, betL: 0, spent: 0, thrown: 0, named: 0, hush: 0, outed: 0, best: 0 }); }
   // About 30 minutes a night: roughly 3 minutes per turn, one turn per player per time around the circle.
   autoRounds() { const n = Math.max(3, this.players.filter(p => p.on !== false).length); return clamp(Math.round(30 / (n * 3)), 1, 5); }
@@ -84,7 +85,8 @@ class Room {
   // the knife round: the host sets how often (off, rare, once a night, often). Never on the very first fight of a night.
   knifeNow() { if (this.turn.practice || (this.round === 1 && this.fights === 0)) return false; const k = this.knife || 'once'; if (k === 'off') return false; if (k === 'rare') return Math.random() < .07; if (k === 'often') return Math.random() < .22;
     if (this.knifed) return false; const left = Math.max(1, (this.rounds - this.round) * this.order.length + (this.order.length - this.i)); return Math.random() < 1.6 / left; }
-  drawGame() { this.fights = (this.fights || 0) + 1; if (!FORCE_GAMES.length && this.knifeNow()) { this.knifed = true; return 'knife'; } if (FORCE_GAMES.length) { if (!this.bag.length) this.bag = FORCE_GAMES.slice(); return this.bag.shift(); } for (let k = 0; k < 2; k++) { const i = this.bag.findIndex(g => g !== 'knife'); if (i >= 0) return this.bag.splice(i, 1)[0]; this.bag = [...shuffle(Object.keys(GAMES).filter(g => g !== 'knife' && !this.bag.includes(g))), ...this.bag]; } return 'duel'; }
+  drawGame() { const g = this.drawGame0(), t = this.turn, B = [t.ans, t.ask].some(id => (this.get(id) || {}).bot); if (!B || BOTS.canFight(g)) return g; if (g !== 'knife') this.bag.push(g); else this.knifed = false; const i = this.bag.findIndex(BOTS.canFight); return i >= 0 ? this.bag.splice(i, 1)[0] : pick(BOTS.CAN); }
+  drawGame0() { this.fights = (this.fights || 0) + 1; if (!FORCE_GAMES.length && this.knifeNow()) { this.knifed = true; return 'knife'; } if (FORCE_GAMES.length) { if (!this.bag.length) this.bag = FORCE_GAMES.slice(); return this.bag.shift(); } for (let k = 0; k < 2; k++) { const i = this.bag.findIndex(g => g !== 'knife'); if (i >= 0) return this.bag.splice(i, 1)[0]; this.bag = [...shuffle(Object.keys(GAMES).filter(g => g !== 'knife' && !this.bag.includes(g))), ...this.bag]; } return 'duel'; }
   // Pool betting: every stake goes in one pot and the people who backed the winner split it by stake size.
   // Nobody backed the winner? The pot burns. Broke players get a free chip the house puts in.
   stake(id, b) { const p = this.get(id); return b.free ? FREE_BET : Math.min(b.amt, p ? p.score : 0); }
@@ -121,10 +123,11 @@ class Room {
   toLobby() { this.stop(); if (this.game) { this.game.over = true; this.game.stop(); } this.phase = 'lobby'; this.turn = null; this.game = null; this.order = []; this.fixHost(); for (const p of this.players) if (!p.on) this.expire(p); this.push(); }
   expire(p) { setTimeout(() => { if (!p.on && this.phase === 'lobby') this.remove(p.id); }, 45000); }
   practice(id) {
-    const on = shuffle(this.players.filter(p => p.on && p.id !== this.host)); if (!GAMES[id] || !on.length) return; this.autoChars(); const b = on[0].id, rest = on[1];
+    const on = shuffle(this.players.filter(p => p.on && p.id !== this.host && (BOTS.canFight(id) || !p.bot))).sort((x, y) => !!x.bot - !!y.bot); if (!GAMES[id] || !on.length) return; this.autoChars(); const b = on[0].id, rest = on[1];
     this.turn = { ans: this.host, ask: b, named: rest ? rest.id : b, n: 0, bets: {}, practice: true, game: id, coin: 'tails' }; this.order = this.players.filter(p => p.on).map(p => p.id); this.versus();
   }
   remove(id) { this.players = this.players.filter(p => p.id !== id); this.fixHost(); this.push(); }
+  bots() { if (this.botT) return; this.botT = setInterval(() => { if (!BOTS.tick(this)) { clearInterval(this.botT); this.botT = null; } }, 200); }
   msg(p, m) {
     this.touched = Date.now(); const t = this.turn, host = p.id === this.host, F = t && (p.id === t.ans || p.id === t.ask), amt = clamp(Math.floor(Number(m.amt)) || 0, 0, p.score);
     switch (m.t) {
@@ -136,6 +139,7 @@ class Room {
       case 'devapply': if (p.admin) { const q = this.get(m.id), lv = m.lv | 0, pr = m.pr | 0, xp = clamp(m.xp | 0, 0, 1e6); if (q && q.ws && lv >= 1 && lv <= 30 && pr >= 0 && pr <= 10) { q.ws.send(JSON.stringify({ t: 'setrank', lv, pr, xp })); rankLog(q.dev, q.name, lv, pr, xp, 'set by ' + p.name); note(`${p.name} set ${q.name} to level ${lv}, prestige ${pr}`); if (p.ws) p.ws.send(JSON.stringify({ t: 'devdone', name: q.name })); } } break;
       case 'char': if (this.phase === 'lobby' && Number.isInteger(m.c) && m.c >= 0 && m.c < CHARS && !this.players.some(q => q.char === m.c && q !== p)) { p.char = m.c; this.push(); } break;
       case 'rounds': if (host && this.phase === 'lobby') { this.autoR = m.n === 'auto'; if (!this.autoR) this.rounds = clamp(m.n | 0, 1, 5); else this.rounds = this.autoRounds(); this.push(); } break;
+      case 'addbot': if (host && this.phase === 'lobby' && this.players.length < MAX) { this.players.push(BOTS.add(this, rid, CHARS)); this.bots(); this.push(); } break;
       case 'start': if (host && this.phase === 'lobby' && this.players.filter(q => q.on).length >= MIN) this.begin(); break;
       case 'practice': if (host && this.phase === 'lobby') this.practice(m.g); break;
       case 'kick': if (host && m.id !== p.id) { const k = this.get(m.id); if (k) { if (k.ws) { try { k.ws.send('{"t":"bye","why":"The host removed you from the room. You can rejoin with the link.","kick":1}'); k.ws.close(); } catch {} } k.on = false; k.ws = null; const g = this.game; if (g && !g.over && g.isF(k.id)) g.finish(g.other(k.id), `${k.name} was removed`); if (this.phase === 'lobby' || !(t && (k.id === t.ans || k.id === t.ask))) this.remove(k.id); else this.fixHost(); this.push(); } } break;
@@ -205,7 +209,7 @@ function attach(ws) {
   return { message, close: () => { if (me && me.ws === ws) room.drop(me); } };
 }
 function sweep() {
-  for (const [c, r] of rooms) if (!r.players.some(p => p.on) && Date.now() - r.touched > 15 * 60000) { r.stop(); if (r.game) r.game.stop(); rooms.delete(c); }
+  for (const [c, r] of rooms) if (!r.players.some(p => p.on && !p.bot) && Date.now() - r.touched > 15 * 60000) { clearInterval(r.botT); r.stop(); if (r.game) r.game.stop(); rooms.delete(c); }
 }
 return { rooms, attach, sweep, announceAll };
 };
