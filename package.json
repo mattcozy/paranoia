@@ -1,0 +1,16 @@
+{
+  "name": "paranoia",
+  "version": "1.0.0",
+  "description": "A browser party game",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.23.3"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  }
+}

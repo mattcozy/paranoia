@@ -1,0 +1,13 @@
+node_modules/
+desktop/node_modules/
+desktop/game/
+desktop/bin/
+desktop/dist/
+desktop/build/
+desktop/config.json
+desktop/icon.png
+ranks.json
+dev-password.txt
+bug-reports.txt
+playtest-log.txt
+*.log

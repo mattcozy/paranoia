@@ -1,0 +1,38 @@
+# Publishes the game's web files to GitHub Pages: the permanent free link everyone opens or installs to their
+# home screen. Runs on every push to main. The live game connects to whoever is hosting through their link.
+name: Permanent link (GitHub Pages)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the site
+        run: |
+          mkdir _site
+          cp -r public/. _site/
+          OWNER=$(echo "${GITHUB_REPOSITORY%%/*}" | tr '[:upper:]' '[:lower:]')
+          NAME="${GITHUB_REPOSITORY#*/}"
+          cat > _site/config.js <<JS
+          window.PN = { static: true, pages: "https://${OWNER}.github.io/${NAME}/", releases: "https://github.com/${GITHUB_REPOSITORY}/releases/latest", relay: "https://ntfy.sh", topic: "paranoia-party-rooms-v1-" };
+          JS
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

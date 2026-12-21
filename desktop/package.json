@@ -1,0 +1,35 @@
+{
+  "name": "paranoia-desktop",
+  "productName": "Paranoia",
+  "version": "4.5.0",
+  "description": "Paranoia party game: host or join from your desktop",
+  "main": "main.js",
+  "private": true,
+  "author": "Matt Cozy",
+  "license": "UNLICENSED",
+  "scripts": {
+    "prepare-game": "node scripts/prepare.js",
+    "start": "node scripts/prepare.js && electron .",
+    "dist": "node scripts/prepare.js && electron-builder"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9",
+    "ws": "^8.23.3"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.mattcozy.paranoia",
+    "productName": "Paranoia",
+    "files": ["main.js", "preload.js", "launcher.html", "launcher.css", "config.json", "game/**/*", "icon.png", "node_modules/**/*"],
+    "asarUnpack": [],
+    "extraResources": [{ "from": "bin/${os}-${arch}", "to": "bin", "filter": ["**/*"] }],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.png", "artifactName": "Paranoia-Setup-${version}.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "shortcutName": "Paranoia" },
+    "mac": { "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }, { "target": "zip", "arch": ["x64", "arm64"] }], "icon": "build/icon.png", "category": "public.app-category.games", "identity": "-", "artifactName": "Paranoia-${version}-mac-${arch}.${ext}" },
+    "publish": [{ "provider": "github", "releaseType": "release" }]
+  }
+}

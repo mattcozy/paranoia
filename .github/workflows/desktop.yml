@@ -1,0 +1,41 @@
+# Builds the desktop app for Windows and Mac and attaches the installers to a GitHub Release.
+# To ship a new version: bump "version" in desktop/package.json, then push a tag like v4.5.0.
+name: Desktop app
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            targets: win-x64
+            flags: --win
+          - os: macos-latest
+            targets: mac-x64,mac-arm64
+            flags: --mac
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        working-directory: desktop
+        run: npm install
+      - name: Copy the game and fetch the link tool
+        working-directory: desktop
+        env:
+          CF_TARGETS: ${{ matrix.targets }}
+        run: node scripts/prepare.js
+      - name: Build and publish
+        working-directory: desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder ${{ matrix.flags }} --publish always

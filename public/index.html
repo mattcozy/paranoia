@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#16302c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Paranoia</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316302c'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='8' fill='%23f4e8c8'/%3E%3Ccircle cx='18' cy='16' r='5' fill='%23e8502e'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/bowlby.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Paranoia">
+<meta name="theme-color" content="#c43420">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud"></div>
+<div id="top"></div>
+<main id="panel"></main>
+<div id="fx"></div>
+<div id="toast" role="status"></div>
+<script>window.addEventListener('error',function(e){if(window.__up||(e.target&&/LINK|IMG/.test(e.target.tagName)))return;var m=String(e.message||''),p=document.getElementById('panel'),n=+(sessionStorage.getItem('pn_retry')||0);if(/webgl|context|gpu|graphics/i.test(m)&&n<3){sessionStorage.setItem('pn_retry',n+1);try{localStorage.setItem('pn_gfx','lite')}catch(x){}p.innerHTML='<h2>Restarting graphics…</h2><p>Switching to Lite so this device can keep up.</p>';setTimeout(function(){location.reload()},2000);return;}p.innerHTML=/webgl|context|gpu|graphics/i.test(m)?'<h2>This device ran out of graphics memory.</h2><p>Close other tabs and apps, then reload. Or join from your phone.</p><button onclick="sessionStorage.removeItem(\'pn_retry\');location.reload()" style="padding:12px 18px;border-radius:12px;background:#d8431f;color:#fff;font-weight:700">Try again</button>':'<h2>This browser can’t run Paranoia.</h2><p>Try the latest Chrome, Safari, Edge or Firefox. On iPhone you need iOS 16.4 or newer.</p><p style="opacity:.6;font-size:13px">'+m.replace(/</g,'')+'</p>';},true);setTimeout(function(){if(window.__up)sessionStorage.removeItem('pn_retry')},15000);</script>
+<script src="config.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

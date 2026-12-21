@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Paranoia</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' 'unsafe-inline'">
+<link rel="stylesheet" href="launcher.css"></head>
+<body>
+<main>
+  <img src="icon.png" alt="" class="logo">
+  <h1>Paranoia</h1>
+  <p class="tag">Somebody in this room said your name. Probably.</p>
+  <section class="cards">
+    <div class="card">
+      <h2>Host a game</h2>
+      <p>This computer runs the room. You get a link to drop in Discord. Phones, browsers and the app can all join.</p>
+      <button id="host" class="big">Host</button>
+    </div>
+    <div class="card">
+      <h2>Join a game</h2>
+      <p>Paste the host’s invite link, or type the room code.</p>
+      <input id="code" placeholder="Invite link or code" autocomplete="off" spellcheck="false">
+      <button id="join" class="big alt">Join</button>
+    </div>
+  </section>
+  <p id="status" role="status"></p>
+  <footer><span id="ver"></span> · F11 for fullscreen · <a href="#" id="dl">Downloads and phone app</a></footer>
+</main>
+<script>
+const $ = s => document.querySelector(s), D = window.pnDesktop, st = $('#status');
+D.info().then(i => { $('#ver').textContent = 'Version ' + i.version; if (!i.releases && !i.pages) $('#dl').style.display = 'none'; $('#dl').onclick = e => { e.preventDefault(); D.open(i.pages || i.releases); }; });
+$('#host').onclick = () => { $('#host').disabled = true; D.host(); };
+$('#join').onclick = () => D.join($('#code').value);
+$('#code').addEventListener('keydown', e => { if (e.key === 'Enter') D.join($('#code').value); });
+D.onStatus(d => { st.className = d.warn ? 'warn' : d.update ? 'upd' : d.busy ? 'busy' : ''; st.textContent = d.s; if (d.link) { const b = document.createElement('button'); b.textContent = 'Download'; b.className = 'small'; b.onclick = () => D.open(d.link); st.append(' ', b); } if (d.warn) $('#host').disabled = false; });
+</script>
+</body></html>
