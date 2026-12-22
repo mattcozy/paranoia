@@ -1,4 +1,9 @@
-PARANOIA (alpha 4.8.2)
+PARANOIA (alpha 4.8.3)
+
+NEW IN 4.8.3 (Last Night: the Theater Lobby)
+- Second map for Last Night, built from Matt's drawing. Each match picks the Trailer Park or the Theater Lobby at random.
+- Two floors: curved double staircase, balcony with a broken edge you can drop from, chandeliers, ticket booths.
+- Zombies (and bots) climb stairs, drop off the balcony, and come in through windows, doors, crumbled walls and the upstairs foyer.
 
 NEW IN 4.8.2 (The Stack, straighter guns)
 - Proving Grounds is now The Stack, rebuilt from Matt's new drawing: a training yard with a climbable container stack in the middle, stairs and two ramps, firing stalls, shelters, plywood panels, dirt tracks and trees. Teams start at the left and right gates.
