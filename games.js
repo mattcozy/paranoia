@@ -186,24 +186,30 @@ class Getaway extends Mini {
 
 /* ---------- Pistol Duel ---------- */
 const FAKES = ['DRAMA', 'DRAIN', 'DRAKE', 'DRAFT', 'DRAG', 'BRAWL', 'DROOL', 'PRAWN', 'DRAWER'].filter(w => w !== 'DRAKE');
+const PARTS = ['head', 'chest', 'gut', 'arm', 'leg'];
 class Duel extends Mini {
   static id = 'duel'; static title = 'Pistol Duel'; static bets = true; static sab = ['fake', 'ink', 'shake'];
-  static rules = 'Back to back at dusk. Ten paces, turn, then wait for DRAW and shoot first. Fire early and your gun jams for a second. Best of 3.';
-  start() { this.need = this.room.turn.single ? 1 : 2; this.w = { [this.a]: 0, [this.b]: 0 }; this.n = 0; this.load(() => this.ready()); }
-  ready() { this.n++; this.hit = {}; this.res = null; const n = this.n; this.go('walk', 4200, () => { if (this.n === n) this.ready2(); }); }
+  static rules = 'Back to back at sundown. Ten paces, turn, then wait for DRAW. One hit wins the round, best of 3. Shoot early and your gun blows up, which costs you half a second.';
+  start() { this.need = this.room.turn.single ? 1 : 2; this.w = { [this.a]: 0, [this.b]: 0 }; this.n = 0; this.dry = 0; this.load(() => this.ready()); }
+  fresh() { this.hit = {}; this.at = {}; this.part = {}; this.jam = {}; this.sh = { [this.a]: 0, [this.b]: 0 }; this.res = null; }
+  ready() { this.n++; this.fresh(); const n = this.n; this.off = rnd(1e4); this.go('walk', 4600, () => { if (this.n === n) this.ready2(); }); }
   ready2() {
-    this.hit = {}; this.head = {}; this.jam = {}; this.res = null; const w = 2500 + rnd(4500); this.off = rnd(1e4);
+    this.fresh(); const w = 2200 + rnd(4300);
     if (w > 4000 && Math.random() < .6) for (let t = 1500 + rnd(1800); t < w - 1500; t += 2300 + rnd(4200)) this.later(t, ((n, word) => () => { if (this.stage === 'ready' && this.n === n) this.cast({ e: 'fake', w: word }); })(this.n, pick(FAKES)));
-    this.go('ready', w, () => this.go('draw', 6000, () => this.n > 6 ? this.shot(pick([this.a, this.b]), 'none') : this.ready()));
+    this.go('ready', w, () => { this.dAt = Date.now(); this.go('draw', 14000, () => { if (this.res) return; if (!this.sh[this.a] && !this.sh[this.b]) this.dry++; if (this.n > 6 || this.dry > 1) this.shot(pick([this.a, this.b]), 'none'); else this.ready(); }); });
   }
   msg(pid, m) {
     if (!this.isF(pid) || m.n !== this.n || this.res) return;
-    if (m.a === 'early' && !this.jam[pid] && (this.stage === 'ready' || this.stage === 'draw') && this.jam) { this.jam[pid] = true; this.cast({ e: 'jam', who: pid }); }
-    else if (m.a === 'miss' && this.stage === 'draw') this.cast({ e: 'miss', who: pid, at: Array.isArray(m.at) && m.at.length === 3 ? m.at.map(v => clamp(num(v), -40, 40)) : null });
-    else if (m.a === 'hit' && this.stage === 'draw' && this.hit[pid] == null) { this.hit[pid] = clamp(Math.round(num(m.ms)), this.jam[pid] ? 1000 : 90, 9000); this.head[pid] = !!m.h; if (this.hit[this.other(pid)] != null) this.settle(); else this.room.after(350, () => this.settle()); }
+    const at = Array.isArray(m.at) && m.at.length === 3 ? m.at.map(v => clamp(num(v), -40, 40)) : null;
+    // a click just before DRAW can land here just after it: that still counts as early
+    if (m.a === 'early' && !this.jam[pid] && this.hit[pid] == null && (this.stage === 'ready' || (this.stage === 'draw' && Date.now() - this.dAt < 700))) { this.jam[pid] = true; this.cast({ e: 'early', who: pid }); }
+    if (this.stage !== 'draw' || this.hit[pid] != null) return;
+    if (m.a === 'miss') { this.sh[pid]++; this.cast({ e: 'miss', who: pid, at }); }
+    else if (m.a === 'grab') this.cast({ e: 'grab', who: pid });
+    else if (m.a === 'hit') { this.sh[pid]++; this.hit[pid] = clamp(Math.round(num(m.ms)), this.jam[pid] ? 590 : 90, 14000); this.part[pid] = PARTS.includes(m.p) ? m.p : 'chest'; this.at[pid] = at; if (this.hit[this.other(pid)] != null) this.settle(); else { const n = this.n; this.room.after(350, () => { if (this.n === n) this.settle(); }); } }
   }
   settle() { if (this.res || this.over) return; const x = this.hit[this.a] ?? 1e9, y = this.hit[this.b] ?? 1e9; if (x === y) return this.ready(); this.shot(x < y ? this.a : this.b, 'shot'); }
-  shot(w, kind) { this.w[w]++; this.res = { w, kind, ms: { ...this.hit }, head: !!(this.head && this.head[w]) }; this.go('shot', 3000, () => this.w[w] >= this.need ? this.finish(w, kind === 'none' ? 'Both froze, so the coin picked' : `${this.w[w]} to ${this.w[this.other(w)]}`) : this.ready()); }
+  shot(w, kind) { this.w[w]++; this.res = { w, kind, ms: { ...this.hit }, part: { ...this.part }, sh: { ...this.sh }, at: this.at[w] || null }; this.go('shot', kind === 'none' ? 3000 : 5600, () => this.w[w] >= this.need ? this.finish(w, kind === 'none' ? 'Both froze, so the coin picked' : `${this.w[w]} to ${this.w[this.other(w)]}`) : this.ready()); }
   view() { return { ...this.base(), n: this.n, wins: this.w, res: this.res, jam: this.jam, off: this.off, need: this.need }; }
 }
 

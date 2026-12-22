@@ -61,8 +61,13 @@ function act(room, p, t, g) {
   if (id === 'blackjack' && st === 'play' && !g.done[me] && !g.want[me] && once(p, 'bj' + g.key, 1200, 4200)) { const T = g.seen(me), d = g.add[me]; G({ a: d ? (T < 6 ? 'hit' : 'stand') : T <= 8 && Math.random() < .45 ? 'drink' : T < 17 || (T < 19 && Math.random() < .15) ? 'hit' : 'stand' }); }
   if (id === 'duel') {
     if (st === 'ready' && once(p, 'jump', 600, 2500) && Math.random() < .05) G({ a: 'early', n: g.n });
-    // a bot's draw is about as quick as a person's, give or take
-    if (st === 'draw' && once(p, 'draw', 0, 1)) { const n = g.n, ms = 360 + rnd(420) + (g.jam && g.jam[me] ? 700 : 0); setTimeout(() => { if (room.game === g && !g.over && g.stage === 'draw' && g.n === n) say(room, p, { t: 'g', a: 'hit', n, ms, h: Math.random() < .25 }); }, ms); }
+    // a bot draws about as quick as a person, and misses about as much
+    if (st === 'draw' && once(p, 'draw', 0, 1)) { const n = g.n, t0 = Date.now(), S = me === g.a ? 1 : -1; let left = 6;
+      const shoot = () => { if (room.game !== g || g.over || g.stage !== 'draw' || g.n !== n || g.res) return; const ms = Date.now() - t0;
+        if (!left) { left = 6; say(room, p, { t: 'g', a: 'grab', n }); return setTimeout(shoot, 1250 + rnd(300)); } left--;
+        if (Math.random() < .52) return say(room, p, { t: 'g', a: 'hit', n, ms, p: pick(['head', 'chest', 'chest', 'gut', 'arm', 'leg']) });
+        say(room, p, { t: 'g', a: 'miss', n, at: [S * (9 + rnd(9)), 0, (rnd(30) - 15) / 10] }); setTimeout(shoot, 430 + rnd(320)); };
+      setTimeout(shoot, 620 + rnd(520) + (g.jam && g.jam[me] ? 500 : 0)); }
   }
   if (id === 'roulette' && st === 'aim' && g.who === me && once(p, 'pull', 2200, 5500)) G({ a: 'pull' });
   if (id === 'pill') { if (st === 'offer' && me === g.dealer && once(p, 'offer', 3000, 8000)) G({ a: 'offer', i: rnd(2) }); if (st === 'decide' && me === g.taker && once(p, 'pick', 4000, 10000)) G({ a: Math.random() < .5 ? 'swap' : 'keep' }); }

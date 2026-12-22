@@ -457,3 +457,16 @@ html:has(#hud .xh),html:has(#hud .xh) body{background:#0b1012}
 .card{width:60px;height:84px;font-size:24px}
 .rpbar{width:min(420px,80vw);height:8px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden}.rpbar i{display:block;height:100%;width:100%;background:var(--lamp)}.repick{background:rgba(9,13,13,.62);z-index:6}
 #hud:has(.repick) .hbig,#hud:has(.repick) .feed,#hud:has(.repick) .gear,#hud:has(.repick) .hscore,#hud:has(.repick) .xh{visibility:hidden}
+
+/* 5.1 pistol duel */
+.duelw.pace{font-size:clamp(84px,24vw,210px);top:14%;line-height:1}
+.duelw.early{color:#ff6a4d;font-size:clamp(40px,8.5vw,110px);animation:erl .35s}@keyframes erl{0%{transform:scale(1.5)}100%{transform:none}}
+.duelw.won{font-size:clamp(26px,5vw,52px);top:calc(112px + var(--sat))}
+.dsub{top:auto!important;bottom:27%!important;width:max-content;max-width:92vw}.dsub:empty{display:none}
+.dxh{transform:none}
+.dpips{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(26px + var(--sab));display:flex;gap:7px}.dpips i{width:9px;height:20px;border-radius:5px 5px 2px 2px;background:var(--lamp);box-shadow:0 1px 4px rgba(0,0,0,.6)}.dpips i.off{background:rgba(255,255,255,.18);box-shadow:none}
+.dcard{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(30px + var(--sab));width:min(420px,calc(100vw - 32px));color:var(--paper);font-weight:700}.dcard:empty{display:none}
+.dcard div{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;padding:10px 16px;background:rgba(18,12,10,.78)}.dcard div:first-child{border-radius:14px 14px 0 0}.dcard div:nth-child(2){border-radius:0 0 14px 14px}.dcard div.w{background:var(--red)}
+.dcard b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dcard strong{font-family:Bowlby;font-size:24px;font-weight:400;grid-row:span 2;align-self:center}.dcard small{font-size:14px;opacity:.85;font-weight:600}
+.dcard p{margin:8px 0 0;text-align:center;font-size:16px;text-shadow:0 1px 5px #000}
+.dspot{position:absolute;display:none;pointer-events:none}.dspot.on{display:block;transform:translate(26px,-50%);font-family:Bowlby;font-size:20px;color:var(--paper);text-shadow:0 2px 6px #000}.dspot.on::before{content:'';position:absolute;left:-46px;top:50%;width:36px;height:36px;margin-top:-20px;border:3px solid var(--lamp);border-radius:50%;animation:dsp .4s}@keyframes dsp{0%{transform:scale(3);opacity:0}100%{transform:none;opacity:1}}

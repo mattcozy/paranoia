@@ -25,13 +25,17 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 // For the menu's Sound check: what the phone's audio is doing right now
 export function soundState() { return { ctx: ac ? ac.state : 'not started', rate: ac ? ac.sampleRate : 0, keep: keep ? (keep.paused ? 'paused' : 'playing') : 'none', session: navigator.audioSession ? navigator.audioSession.type : 'n/a', muted }; }
 export function beep() { unlock(); if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 660; g.gain.setValueAtTime(.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(.4, ac.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + .5); o.connect(g); g.connect(master || ac.destination); o.start(); o.stop(ac.currentTime + .55); }
+// a bad number must never reach the browser's sound engine: it throws and takes the whole frame with it
+const okn = (...a) => a.every(v => v === undefined || Number.isFinite(v));
 function tone(f, d, o = {}) {
+  if (!okn(f, d, o.to, o.v, o.at)) return;
   if (!ac || ac.state !== 'running') return; const t = ac.currentTime + (o.at || 0), g = ac.createGain(), s = ac.createOscillator();
   s.type = o.type || 'square'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + d);
   g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(o.v || .2, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(g); g.connect(master); s.start(t); s.stop(t + d + .02);
 }
 let nb;
 function noise(d, o = {}) {
+  if (!okn(d, o.f, o.ft, o.v, o.at)) return;
   if (!ac || ac.state !== 'running') return; if (!nb) { nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const a = nb.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
   const t = ac.currentTime + (o.at || 0), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; s.loop = true; f.type = o.type || 'lowpass'; f.frequency.setValueAtTime(o.f || 2500, t); f.frequency.exponentialRampToValueAtTime(o.ft || 200, t + d);
   g.gain.setValueAtTime(o.v || .5, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * .5); s.stop(t + d + .02);

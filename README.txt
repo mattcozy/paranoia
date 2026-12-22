@@ -1,4 +1,13 @@
-PARANOIA (alpha 5.0)
+PARANOIA (alpha 5.1)
+
+NEW IN 5.1 (Pistol Duel rebuild)
+- New map: a dusty western street at sundown, with the two of you twice as far apart.
+- You see it through your own eyes: ten paces, turn, wait for DRAW, then aim like any shooter. The mouse locks now, and on phones you can drag anywhere to aim.
+- One hit wins the round, best of 3. Every draw starts with your aim off target by the same amount for both players.
+- Six bullets. Run out and you bend down for a fresh gun, which takes about a second.
+- Shoot before DRAW and your gun blows up: TOO EARLY, and half a second lost.
+- The winning shot replays in slow motion, then a card shows both times, where each shot landed and what it was won by.
+- Fixed a sound error that could interrupt a match.
 
 NEW IN 5.0 (quick game fixes)
 - Coin flip: a second faster, never cuts through the table, 50/50, and never more than three of the same side in a row.
