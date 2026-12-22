@@ -297,24 +297,36 @@ class Knife extends Mini {
 const DRINKS = ['salts', 'booze', 'poison', 'pills'];
 class Rift extends Mini {
   static id = 'rift'; static title = 'Rift Duel'; static bets = true; static sab = ['flip', 'shake', 'ink'];
-  static rules = 'Run to the table and pick what your opponent drinks. Then it’s swords, portals and jetpacks. First to 3 kills.';
-  static SP = [[-15, 0], [15, 0], [-14, 6], [14, -6]]; // open floor only: the towers are solid
-  start() { const z = v => ({ [this.a]: v, [this.b]: v }); this.k = z(0); this.hp = z(100); this.max = z(100); this.dead = z(0); this.safe = z(0); this.dmg = z(0); this.cd = z(0); this.pos = {}; this.drink = {}; this.load(() => this.go('table', 16000, () => this.fight())); }
-  fight() { for (const p of [this.a, this.b]) if (!this.drink[p]) this.drink[p] = pick(DRINKS); for (const p of [this.a, this.b]) { this.max[p] = this.drink[p] === 'pills' ? 125 : 100; this.hp[p] = this.max[p]; } this.go('count', 3600, () => { this.go('play', 150000, () => this.time()); this.tick(); }); }
-  tick() { if (this.over || this.stage !== 'play') return; for (const p of [this.a, this.b]) if (this.drink[p] === 'poison' && this.now > this.dead[p]) { this.hp[p] -= 1; if (this.hp[p] <= 0) this.kill(this.other(p), p, 'poison'); else if (Math.round(this.hp[p]) % 5 === 0) this.cast({ e: 'hp', who: p, hp: Math.ceil(this.hp[p]) }); } this.later(1000, () => this.tick()); }
-  time() { const x = this.k[this.a], y = this.k[this.b]; if (x !== y) return this.finish(x > y ? this.a : this.b, `${Math.max(x, y)} to ${Math.min(x, y)}`); const p = this.dmg[this.a], q = this.dmg[this.b]; p === q ? this.tie('Dead even') : this.finish(p > q ? this.a : this.b, 'Tied on kills, won on damage'); }
-  kill(by, who, how) { this.k[by]++; this.hp[who] = this.max[who]; this.dead[who] = this.now + 2000; this.safe[who] = this.now + 3200; const f = this.pos[by], sp = Rift.SP.slice().sort((u, v) => f ? Math.hypot(v[0] - f.x, v[1] - f.z) - Math.hypot(u[0] - f.x, u[1] - f.z) : 0)[0]; this.cast({ e: 'kill', by, who, how, k: this.k, sp }); if (this.k[by] >= 3) { this.stage = 'end'; this.room.after(2400, () => this.finish(by, `3 to ${this.k[who]}`)); } else this.room.push(); }
-  rt(pid, d) { if (d[0] === 'p') this.pos[pid] = { x: clamp(num(d[1]), -30, 30), y: clamp(num(d[2]), -5, 30), z: clamp(num(d[3]), -30, 30) }; }
+  static rules = 'Race to the table and grab the worst drink for the other player. Then the bridges drop. Tap a gate far away, run into any gate, and you come out there. Swords only, best of 3.';
+  static SP = [[-22, 0], [22, 0]]; static GATES = 12; static ROUND = 45000;
+  start() { const z = v => ({ [this.a]: v, [this.b]: v }); this.k = z(0); this.need = this.room.turn.single ? 1 : 2; this.n = 0; this.drink = {}; this.fresh(); this.load(() => this.go('table', 15000, () => this.poured())); }
+  fresh() { const z = v => ({ [this.a]: v, [this.b]: v }); this.max = z(100); for (const p of [this.a, this.b]) if (this.drink[p] === 'pills') this.max[p] = 125; this.hp = { ...this.max }; this.dmg = z(0); this.cd = z(0); this.safe = z(0); this.wp = z(0); this.out = z(0); this.pos = {}; this.won = null; this.exit = { [this.a]: 4, [this.b]: 5 }; }
+  // whoever never grabbed one hands over a random drink from what is left
+  poured() { for (const p of [this.a, this.b]) if (!this.drink[p]) { const t = this.drink[this.other(p)]; this.drink[p] = pick(DRINKS.filter(d => d !== t)); } this.count(); }
+  count() { this.n++; this.fresh(); this.go('count', this.n > 1 ? 3000 : 4600, () => { this.go('play', Rift.ROUND, () => this.time()); this.tick(this.n); }); }
+  tick(n) { if (this.over || this.stage !== 'play' || n !== this.n) return; for (const p of [this.a, this.b]) if (this.drink[p] === 'poison') { this.hp[p] -= 1; if (this.hp[p] <= 0) return this.round(this.other(p), 'poison'); if (Math.round(this.hp[p]) % 5 === 0) this.cast({ e: 'hp', who: p, hp: Math.ceil(this.hp[p]) }); } this.later(1000, () => this.tick(n)); }
+  // out of time: whoever did more damage takes it, then whoever has more health left
+  time() { const x = this.dmg[this.a], y = this.dmg[this.b], h = this.hp[this.a] / this.max[this.a], q = this.hp[this.b] / this.max[this.b]; this.round(x !== y ? (x > y ? this.a : this.b) : h !== q ? (h > q ? this.a : this.b) : null, 'time'); }
+  round(w, how) {
+    if (this.stage !== 'play') return; if (w) this.k[w]++; this.won = { w, how }; const l = w && this.other(w); this.cast({ e: 'round', w, l, how, k: this.k });
+    this.go('over', 3200, () => { const x = this.k[this.a], y = this.k[this.b]; if (w && this.k[w] >= this.need) return this.finish(w, `${this.k[w]} to ${this.k[l]}`); if (!this.dmg[this.a] && !this.dmg[this.b]) this.dry = (this.dry || 0) + 1; if (this.n >= 5 || this.dry > 1) return x === y ? this.tie('Dead even') : this.finish(x > y ? this.a : this.b, `${Math.max(x, y)} to ${Math.min(x, y)}`); this.count(); });
+  }
+  rt(pid, d) { if (d[0] === 'p') this.pos[pid] = { x: clamp(num(d[1]), -30, 30), y: clamp(num(d[2]), -12, 30), z: clamp(num(d[3]), -30, 30) }; }
   msg(pid, m) {
-    if (!this.isF(pid)) return; const foe = this.other(pid);
-    if (m.a === 'pick' && this.stage === 'table' && DRINKS.includes(m.k) && !this.drink[foe]) { this.drink[foe] = m.k; if (this.drink[pid]) this.fight(); else this.room.push(); return; }
-    if (this.stage !== 'play') return;
-    if (m.a === 'hit') { const a = this.pos[pid], b = this.pos[foe], now = this.now; if (!a || !b || now < this.cd[pid] || now < this.dead[pid] || now < this.dead[foe] || now < this.safe[foe]) return; const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); if (d > 3.6) return; this.cd[pid] = now + 380; const dmg = m.plunge ? 50 : 34; this.hp[foe] -= dmg; this.dmg[pid] += dmg; if (this.hp[foe] <= 0) this.kill(pid, foe, m.plunge ? 'plunge' : 'sword'); else this.cast({ e: 'hp', who: foe, by: pid, hp: Math.ceil(this.hp[foe]), plunge: !!m.plunge }); }
-    if (m.a === 'portal' && Number.isInteger(m.i) && (m.i === 0 || m.i === 1) && Number.isInteger(m.pn) && m.pn >= 0 && m.pn < 60) this.cast({ e: 'portal', who: pid, i: m.i, pn: m.pn, u: clamp(num(m.u), -20, 20), v: clamp(num(m.v), -20, 20) });
-    if (m.a === 'fall' && this.now > this.dead[pid]) this.kill(foe, pid, 'void');
+    if (!this.isF(pid)) return; const foe = this.other(pid), now = this.now;
+    if (m.a === 'pick' && this.stage === 'table' && DRINKS.includes(m.k) && !this.drink[foe] && this.drink[pid] !== m.k) { this.drink[foe] = m.k; this.cast({ e: 'took', who: pid, k: m.k }); if (this.drink[pid]) this.room.after(900, () => { if (this.stage === 'table') this.count(); }); this.room.push(); return; }
+    if (this.stage !== 'play' || m.n !== this.n) return;
+    if (m.a === 'hit') {
+      const a = this.pos[pid], b = this.pos[foe]; if (!a || !b || now < this.cd[pid] || now < this.out[pid] || now < this.safe[foe]) return; if (Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) > 3.8) return; this.cd[pid] = now + 380;
+      const rift = now - this.wp[pid] < 2300, big = rift || !!m.plunge, dmg = big ? 50 : 34; if (rift) this.wp[pid] = 0; this.hp[foe] -= dmg; this.dmg[pid] += dmg; this.cast({ e: 'hp', who: foe, by: pid, hp: Math.max(0, Math.ceil(this.hp[foe])), rift, plunge: !!m.plunge }); if (this.hp[foe] <= 0) this.round(pid, rift ? 'rift' : m.plunge ? 'plunge' : 'sword');
+    }
+    if (m.a === 'exit' && Number.isInteger(m.pn) && m.pn >= 0 && m.pn < Rift.GATES && this.exit[pid] !== m.pn) { this.exit[pid] = m.pn; this.cast({ e: 'exit', who: pid, pn: m.pn }); }
+    if (m.a === 'warp' && now - this.wp[pid] > 350) { this.wp[pid] = now; this.cast({ e: 'warp', who: pid, pn: this.exit[pid] }); }
+    // a fall hurts, and puts you back on your own island
+    if (m.a === 'fall' && now > this.out[pid]) { this.out[pid] = now + 1100; this.safe[pid] = now + 2300; this.hp[pid] -= 34; this.cast({ e: 'fell', who: pid, hp: Math.max(0, Math.ceil(this.hp[pid])) }); if (this.hp[pid] <= 0) this.round(foe, 'void'); }
     if (m.a === 'trip') this.cast({ e: 'trip', who: pid }, pid);
   }
-  view(pid) { const show = this.stage !== 'load' && this.stage !== 'table'; return { ...this.base(), k: this.k, hp: Object.fromEntries([this.a, this.b].map(p => [p, Math.ceil(this.hp[p])])), max: this.max, drink: show ? this.drink : { [pid]: null, picked: { [this.a]: !!this.drink[this.b], [this.b]: !!this.drink[this.a] } } }; }
+  view(pid) { const show = this.stage !== 'load' && this.stage !== 'table'; return { ...this.base(), n: this.n, k: this.k, need: this.need, won: this.won, exit: this.exit, hp: Object.fromEntries([this.a, this.b].map(p => [p, Math.max(0, Math.ceil(this.hp[p]))])), max: this.max, took: { [this.a]: this.drink[this.b] || null, [this.b]: this.drink[this.a] || null }, drink: show ? this.drink : {} }; }
 }
 const GAMES_REF = { duel: Duel, blackjack: Blackjack, race: Getaway, zombies: Zombies, fps: Gunfight, rift: Rift };
 /* ---------- Dead Weight: one giant revolver, six chambers, alternate pulls ---------- */

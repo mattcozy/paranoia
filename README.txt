@@ -1,4 +1,12 @@
-PARANOIA (alpha 5.1)
+PARANOIA (alpha 5.2)
+
+NEW IN 5.2 (Rift Duel rework)
+- New map: five islands in space with gates you run through. Tap a gate far away to make it your exit, then run into any gate and you come out there.
+- Hits right after a portal do extra damage. The gaps are too wide for the jetpack alone.
+- Best of 3 with 45 second rounds. Out of time, whoever did more damage takes the round.
+- The drink table is a race: big banner, arrows on the floor, a glowing table, and a drink is gone once someone grabs it. Then the bridges fall.
+- Falling off costs 34 health and puts you back on your island.
+- One instruction on screen at a time, and it disappears once you've done it.
 
 NEW IN 5.1 (Pistol Duel rebuild)
 - New map: a dusty western street at sundown, with the two of you twice as far apart.

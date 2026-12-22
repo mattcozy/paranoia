@@ -10,10 +10,10 @@
 - 4.9 SHIPPED: Clutter + mobile: shorter text (lobby, bet/hush/bribe, rules as goal+controls), lobby simplification, phone screen audit + self-repair.
 - 5.0 SHIPPED: Quick game fixes: coin (clip, 1s faster, 50/50 check, streak cap 3), Blackjack (hidden, same-time 8s, one hand, hidden +10..15 spike), Cringe 20s/10s, Gunfight 5s gun pick.
 - 5.1 SHIPPED: Pistol Duel rebuild (public/js/duel.js + west.js).
-- 5.2 Rift Duel rework.
-- 5.3 Knife execution + glass + reveal, Bitter Pill abduction, Getaway steering + exit marker.
-- 5.4 Gunfight gun roles.
-- 5.5 Bots in Gunfight, Rift, Getaway, knife; bot tuning.
+- 5.2 SHIPPED: Rift Duel rework (gates, 5 islands, best of 3).
+- 5.3 Bots in Gunfight, Rift, Getaway, knife; bot tuning (moved up by Matt 2026-12-22).
+- 5.4 Knife execution + glass + reveal, Bitter Pill abduction, Getaway steering + exit marker (then touch up bots).
+- 5.5 Gunfight gun roles (then touch up bots).
 
 TOP PRIORITY: less clutter + mobile fixes.
 

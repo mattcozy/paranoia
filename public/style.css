@@ -470,3 +470,16 @@ html:has(#hud .xh),html:has(#hud .xh) body{background:#0b1012}
 .dcard b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dcard strong{font-family:Bowlby;font-size:24px;font-weight:400;grid-row:span 2;align-self:center}.dcard small{font-size:14px;opacity:.85;font-weight:600}
 .dcard p{margin:8px 0 0;text-align:center;font-size:16px;text-shadow:0 1px 5px #000}
 .dspot{position:absolute;display:none;pointer-events:none}.dspot.on{display:block;transform:translate(26px,-50%);font-family:Bowlby;font-size:20px;color:var(--paper);text-shadow:0 2px 6px #000}.dspot.on::before{content:'';position:absolute;left:-46px;top:50%;width:36px;height:36px;margin-top:-20px;border:3px solid var(--lamp);border-radius:50%;animation:dsp .4s}@keyframes dsp{0%{transform:scale(3);opacity:0}100%{transform:none;opacity:1}}
+
+/* 5.2 rift duel */
+.robj{position:absolute;left:50%;top:calc(66px + var(--sat));transform:translateX(-50%);display:grid;justify-items:center;gap:2px;text-align:center;color:#fff;width:max-content;max-width:92vw;padding:9px 18px;border-radius:14px;background:rgba(8,12,24,.78);pointer-events:none}.robj:empty{display:none}
+.robj b{font-size:clamp(18px,4.6vw,26px);line-height:1.15}.robj span{font-size:clamp(14px,3.6vw,17px);opacity:.88;font-weight:600}
+.robj.big,.robj.end{background:none;text-shadow:0 3px 14px #000,0 1px 3px #000}.robj.big{top:20%}.robj.big b,.robj.end b{font-family:Bowlby;font-weight:400;font-size:clamp(30px,8.4vw,76px);line-height:1.02}.robj.end{top:26%}.robj.big span,.robj.end span{font-size:clamp(16px,4.2vw,24px)}
+.robj.hot b{color:#ffd23e}
+.hbig.rsay.tele{color:#2ee6c8}.hbig.rsay.go{color:var(--lamp);bottom:auto;top:34%;font-size:clamp(54px,15vw,140px)}
+.rpick button:disabled{opacity:.35;text-decoration:line-through}
+.tb.rportal{font-size:14px;background:rgba(46,230,200,.5);box-shadow:inset 0 0 0 2px #c9fff5}
+@media (max-width:620px) and (orientation:portrait){.robj{top:calc(168px + var(--sat))}.robj.big,.robj.end{top:23%}.hp .rdrink{top:calc(100% + 6px);bottom:auto}}
+.hp .rdrink{width:max-content;height:auto;overflow:visible;padding:4px 10px;background:rgba(0,0,0,.55);top:auto;left:0;transform:none;bottom:calc(100% + 6px);font-size:14px;font-weight:600;max-width:min(80vw,420px);white-space:normal;border-radius:10px}
+.tb.rset{background:rgba(46,230,200,.6)!important;box-shadow:inset 0 0 0 3px #c9fff5;font-size:13px}
+@media (max-width:620px) and (orientation:portrait){.hbig.rsay:not(.go){bottom:36%}}
