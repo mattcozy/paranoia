@@ -1,4 +1,8 @@
-PARANOIA (alpha 4.8.1)
+PARANOIA (alpha 4.8.2)
+
+NEW IN 4.8.2 (The Stack, straighter guns)
+- Proving Grounds is now The Stack, rebuilt from Matt's new drawing: a training yard with a climbable container stack in the middle, stairs and two ramps, firing stalls, shelters, plywood panels, dirt tracks and trees. Teams start at the left and right gates.
+- Guns are held straight ahead when you're not aiming, like a normal shooter.
 
 NEW IN 4.8.1 (blank screen and spawn fixes)
 - Fixed the blank screen in the shooters on phones and controllers. Dressing up your character was overwriting the look speed setting.

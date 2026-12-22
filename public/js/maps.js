@@ -1,8 +1,8 @@
-// 1v1 Gunfight maps, built from Matt's blockout sketches (docs/maps-sketch.jpg): Dockyard Grid, Proving Grounds, The Baths, Bargain Morty's.
+// 1v1 Gunfight maps, built from Matt's blockout sketches (docs/maps-sketch.jpg): Dockyard Grid, The Stack (still 'pit' to the server), The Baths, Bargain Morty's.
 // Each has a list of solids (what stops people and bullets), spawns as [x, z, height, facing], and a builder for the look.
 import { T, Q, glazed, metal, poly, skin, glow, paint, uvBox, rbox, Batch, rng, puff, earth } from './gfx.js';
 import { at, cyl, flatDisc, puddles, sky, sun, sign, container, CL, CW, CH, fences, forklift, crate, pallet, steps, rim } from './build.js';
-import { market, STORE, STORE_SP } from './market.js';
+import { market, STORE, STORE_SP } from './market.js'; import { stack, STACK, STACK_SP } from './stack.js';
 const PI = Math.PI;
 
 /* ================= DOCKYARD GRID: fenced yard, container labyrinth, angled stack over the centre, L-shaped catwalk ================= */
@@ -73,67 +73,7 @@ function dock(s) {
   up.tick = dt => { up.t += dt; }; return up;
 }
 
-/* ================= PROVING GROUNDS: walled dirt arena, watchtower on a mound, corner trenches, ditch, tyres, pipes, berms ================= */
-const bagG = (w, h, d) => { const g = new T.SphereGeometry(.5, 8, 5), p = g.attributes.position, f = (v, e) => Math.sign(v) * Math.pow(Math.abs(v * 2), e) / 2; for (let i = 0; i < p.count; i++) p.setXYZ(i, f(p.getX(i), .55) * w, f(p.getY(i), .75) * h, f(p.getZ(i), .55) * d); g.computeVertexNormals(); return g; };
 const mir = a => a.flatMap(o => [o, { ...o, x: -o.x, r: o.r ? -o.r : undefined }]);
-const WL = [[-21, -4.2], [-17, -4.2], [-15.6, -11], [-6.2, -11], [-4.4, -13], [4.4, -13], [6.2, -11], [15.6, -11], [17, -4.2], [21, -4.2], [21, 3.4], [17, 3.4], [17, 10.6], [6.6, 10.6], [4.6, 13.4], [-4.6, 13.4], [-6.6, 10.6], [-17, 10.6], [-17, 3.4], [-21, 3.4]];
-const WT = 3.1, WD = .55;
-const wallRun = P => P.map((p, i) => { const q = P[(i + 1) % P.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]), r = Math.atan2(-(q[1] - p[1]), q[0] - p[0]), nx = Math.sin(r), nz = Math.cos(r); return { x: (p[0] + q[0]) / 2 - nx * WD / 2, z: (p[1] + q[1]) / 2 - nz * WD / 2, w: L + WD * .9, d: WD, h: 7, r: Math.abs(Math.sin(2 * r)) < .001 ? undefined : r, k: 'pw', L: L + WD * .9, rr: r, ...(Math.abs(Math.cos(r)) < .001 ? { w: WD, d: L + WD * .9 } : {}) }; });
-const seg = (x, z, a, c) => { const dx = c[0] - a[0], dz = c[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
-const TR = [[[-13.4, -3.6], [-13.1, -5.9], [-11.7, -7.7], [-9, -8.6]], [[-13.9, 2.4], [-13.8, 5], [-12.6, 7], [-9.6, 8.2]]].flatMap(p => [p, p.map(([x, z]) => [-x, z])]); // four curved corner trenches
-const sm = (a, c, x) => { const t = Math.max(0, Math.min(1, (x - a) / (c - a))); return t * t * (3 - 2 * t); };
-function rawGround(x, z) {
-  let y = .05 * Math.sin(x * .9 + 1) * Math.cos(z * .7) + .03 * Math.sin(x * 2.3 + z * 1.7); const R = Math.hypot(x, z * 1.05);
-  y += 1.15 * (1 - sm(2.1, 5.4, R)); let d = 9; for (const p of TR) for (let i = 0; i < 3; i++) d = Math.min(d, seg(x, z, p[i], p[i + 1])); y += .5 * Math.exp(-(((d - 1.75) / .45) ** 2)) - 1.25 * (1 - sm(.6, 1.45, d));
-  const e = Math.max(Math.abs(x) - 4.6, Math.abs(z - 11.75) * 1.4 - 1.05); y -= 1.1 * (1 - sm(-.15, .85, e)); return y; }
-const GS = .4, GX = 58, GZ = 38, GRID = (() => { const a = new Float32Array((GX * 2 + 1) * (GZ * 2 + 1)); for (let j = 0; j <= GZ * 2; j++) for (let i = 0; i <= GX * 2; i++) a[j * (GX * 2 + 1) + i] = rawGround((i - GX) * GS, (j - GZ) * GS); return a; })();
-const gAt = (i, j) => GRID[Math.max(0, Math.min(GZ * 2, j)) * (GX * 2 + 1) + Math.max(0, Math.min(GX * 2, i))];
-const gh = (x, z) => { const u = x / GS + GX, v = z / GS + GZ, i = Math.floor(u), j = Math.floor(v), a = u - i, c = v - j, p = gAt(i, j), q = gAt(i + 1, j), s = gAt(i, j + 1), t = gAt(i + 1, j + 1); return a + c < 1 ? p + (q - p) * a + (s - p) * c : t + (s - t) * (1 - a) + (q - t) * (1 - c); };
-const lay = o => ({ ...o, b: gh(o.x, o.z) - .3, h: gh(o.x, o.z) + o.t }); // sit something of height t on the ground
-const TOW = gh(0, 0), DECK = TOW + 2.7, TS = 1.65; // watchtower floor height and half width
-const tyreRow = (x0, z0, x1, z1, n) => Array.from({ length: n }, (_, i) => lay({ x: x0 + (x1 - x0) * i / (n - 1), z: z0 + (z1 - z0) * i / (n - 1), w: .86, d: .86, t: 1.16, k: 'tyre' }));
-const PIPE = [-7.9, -5, -1.04], pipes = [-1.12, 1.12].flatMap(o => { const [x, z, r] = PIPE, c = Math.cos(r), s = Math.sin(r), y = gh(x, z), mk = (u, w, b, h) => ({ x: x + u * c, z: z - u * s, w, d: 5.2, r, b: y + b, h: y + h, k: 'pw2' }); return [mk(o - 1.02, .16, -.2, 1.7), mk(o + 1.02, .16, -.2, 1.7), mk(o, 1.7, 1.98, 2.2)]; });
-const bent = (x0, x1, x2, z1, z2, t) => { const L = Math.hypot(x2 - x1, z2 - z1), r = Math.atan2(-(z2 - z1), x2 - x1); return [lay({ x: (x0 + x1) / 2, z: z1, w: x1 - x0, d: .7, t, k: 'berm' }), lay({ x: (x1 + x2) / 2, z: (z1 + z2) / 2, w: L + .3, d: .7, r, t: t - .05, k: 'berm' })]; };
-const PIT = [...wallRun(WL), ...pipes,
-  ...mir([...bent(1.4, 3.5, 5.9, -8.7, -7.3, 1.45), ...bent(1.4, 3.5, 6, 9.2, 7.3, 1.45), lay({ x: 6.6, z: -.1, w: 1, d: 2.2, t: 1.85, k: 'bags' }),
-    // upright concrete panels at the trench mouths
-    lay({ x: 14.6, z: -3.5, w: .28, d: 2, t: 1.9, k: 'slab' }), lay({ x: 15.5, z: 2.6, w: .28, d: 1.7, t: 1.9, k: 'slab' }), lay({ x: 15.2, z: 4.6, w: .28, d: 1.7, t: 1.5, r: .15, k: 'slab' })]),
-  ...tyreRow(6.9, -4.7, 9.5, -2.9, 4), ...tyreRow(-9.6, 2.6, -7.6, 5.2, 4), ...tyreRow(6.9, 5, 10.4, 2.6, 5),
-  // the watchtower: four legs, a cabin with a slit all round, ladders front and back
-  ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, c]) => ({ x: a * (TS - .1), z: c * (TS - .1), w: .24, d: .24, h: DECK + 2.3, k: 'tleg' })), { x: 0, z: 0, w: TS * 2, d: TS * 2, h: DECK, b: DECK - .18, k: 'tdeck' },
-  ...[-1, 1].flatMap(q => [{ x: q * TS, z: 0, w: .1, d: TS * 2, h: DECK + 1.05, b: DECK, k: 'tside' }, { x: -1.1, z: q * TS, w: 1.1, d: .1, h: DECK + 1.05, b: DECK, k: 'tside' }, { x: 1.1, z: q * TS, w: 1.1, d: .1, h: DECK + 1.05, b: DECK, k: 'tside' }, { x: q * TS, z: 0, w: .1, d: TS * 2, h: DECK + 2.3, b: DECK + 1.85, k: 'tside' }, { x: 0, z: q * TS, w: TS * 2, d: .1, h: DECK + 2.3, b: DECK + 1.95, k: 'tside' }]), { x: 0, z: 0, w: 3.9, d: 3.9, h: DECK + 2.42, b: DECK + 2.3, k: 'troof' }, ...[-1, 1].map(q => ({ x: 0, z: q * (TS + .14), w: .66, d: .06, h: DECK - .1, k: 'lad', soft: true }))];
-PIT.gh = gh; PIT.lad = [-1, 1].map(q => ({ x: 0, z: q * (TS + .3), w: .95, d: .9, h: DECK + .35, n: q }));
-const PIT_SP = [[-19, -.4, gh(-19, -.4)], [19, -.4, gh(19, -.4)], [-9, 11.6 - 2.1, gh(-9, 9.5)], [9, -9.6, gh(9, -9.6)]];
-function pit(s) {
-  const b = new Batch(), r = rng(33), up = { t: 0 }; sky(s, '#c9bfa8', '#bfb299', .012);
-  const dirt = earth('sand'), con = earth('concrete'), bun = earth('bunker'), wood = skin('#6f5638', .92), wood2 = skin('#574229', .94), bag = skin('#9c8a63', .96), bag2 = skin('#85754f', .96), tyre = poly('#1a1a1a', .92), tin = metal('#7b7467', .8), steel = metal('#5f6567', .7);
-  // the ground, bent into the mound, trenches and ditch
-  const n = [GX * 2, GZ * 2], g = new T.PlaneGeometry(n[0] * GS, n[1] * GS, n[0], n[1]); g.rotateX(-PI / 2); const P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) { P.setY(i, gh(P.getX(i), P.getZ(i))); U.setXY(i, P.getX(i) * .3, P.getZ(i) * .3); } g.computeVertexNormals(); const gm = new T.Mesh(g, dirt); gm.receiveShadow = true; s.add(gm);
-  b.add(dirt, uvBox(170, .1, 170, .1), 0, -1.75, 0); for (let i = 0; i < 90; i++) { const x = (r() - .5) * 38, z = (r() - .5) * 22, k = .04 + r() * r() * .22; b.add(r() < .5 ? con : dirt, new T.DodecahedronGeometry(k, 0), x, gh(x, z) + k * .3, z, r() * 3, r() * 3); }
-  const track = skin('#6d5a3f', .98); for (const [R0, k] of [[8.6, 0], [9.4, 1]]) { const tg = new T.TorusGeometry(R0, .13, 3, 80); tg.rotateX(PI / 2); const q = tg.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i) * .72; q.setZ(i, z); q.setY(i, gh(x, z) + .012 + q.getY(i) * .1); } b.add(track, tg); }
-  for (const c of PIT) { const y = c.b || 0, h = c.h - y, p = at(b, c.x, y, c.z, c.r || 0), al = c.w >= c.d;
-    if (c.k === 'pw') { const q = at(b, c.x, 0, c.z, c.rr); q.add(con, uvBox(c.L, WT + 1.6, WD, .24), 0, WT / 2 - .8, 0).add(bun, uvBox(c.L + .05, .18, WD + .16, .4), 0, WT + .05, 0).add(bun, uvBox(c.L, .5, WD + .12, .4), 0, .1, 0); const m = Math.round(c.L / 2.4); for (let i = 1; i < m; i++) q.add(bun, uvBox(.06, WT, WD + .05), -c.L / 2 + i * c.L / m, WT / 2, 0); }
-    if (c.k === 'slab') p.add(con, uvBox(c.w, h, c.d, .4), 0, h / 2, 0).add(steel, cyl(.03, .03, .3, 6), 0, h + .1, .4).add(steel, cyl(.03, .03, .25, 6), 0, h + .08, -.3, .3);
-    if (c.k === 'berm') { p.add(bun, uvBox(c.w, h - .22, c.d * .72, .4), 0, (h - .22) / 2, 0); const L = c.w, m = Math.round(L / .55); for (let k = 0; k < 2; k++) for (let i = 0; i < m; i++) p.add((i + k) % 2 ? bag : bag2, bagG(.6, .21, .74), -L / 2 + (i + .5) * L / m + (k ? .08 : 0), h - .3 + k * .19, 0, 0, (r() - .5) * .12); for (let i = 0; i < m; i++) for (const q of [-1, 1]) for (let k = 0; k < 3; k++) p.add((i + k) % 2 ? bag2 : bag, bagG(.6, .21, .3), -L / 2 + (i + .5) * L / m + (k % 2) * .2, .36 + k * .19, q * .38, 0, (r() - .5) * .14); }
-    if (c.k === 'bags') for (let k = 0; k < Math.round(h / .19); k++) for (let i = 0; i < 4 - (k > 7 ? 1 : 0); i++) for (const q of [-1, 1]) p.add((i + k) % 2 ? bag : bag2, bagG(.48, .21, .58), q * .24, .1 + k * .19, -.8 + i * .53 + (k % 2) * .12, 0, (r() - .5) * .2);
-    if (c.k === 'tyre') for (let k = 0; k < 5; k++) { const tg = new T.TorusGeometry(.3, .135, 6, 14); tg.rotateX(PI / 2); p.add(tyre, tg, (r() - .5) * .06, .4 + k * .255, (r() - .5) * .06, 0, r() * 3); }
-    if (c.k === 'tleg') p.add(wood2, uvBox(.22, h - TOW + .4, .22, .8), 0, TOW + (h - TOW) / 2 - .2, 0);
-    if (c.k === 'tdeck') { p.add(wood, uvBox(c.w + .3, .07, c.d + .3, .8), 0, h - .035, 0); for (let i = 0; i < 9; i++) p.add(wood2, uvBox(c.w + .32, .012, .02), 0, h, -c.d / 2 + (i + .5) * c.d / 9); for (const q of [-1, 1]) p.add(wood2, uvBox(c.w, .16, .12), 0, .02, q * (c.d / 2 - .15)); }
-    if (c.k === 'tside') { p.add(tin, uvBox(c.w, h, c.d, .6), 0, h / 2, 0); const L = Math.max(c.w, c.d); for (const Y of [.04, h - .04]) p.add(wood2, al ? uvBox(L, .09, .16) : uvBox(.16, .09, L), 0, Y, 0); }
-    if (c.k === 'troof') { p.add(tin, uvBox(c.w, .06, c.d, .5), 0, .1, 0); for (let i = 0; i < 17; i++) p.add(tin, uvBox(.06, .05, c.d), -c.w / 2 + .1 + i * (c.w - .2) / 16, .15, 0); p.add(wood2, uvBox(c.w - .2, .1, .1), 0, .02, 1.5).add(wood2, uvBox(c.w - .2, .1, .1), 0, .02, -1.5); } }
-  // cross bracing and ladders on the tower
-  const BH = DECK - TOW; for (const q of [-1, 1]) { const a = Math.atan2(BH - .5, TS * 2 - .2), L = Math.hypot(BH - .5, TS * 2 - .2); for (const e of [-1, 1]) { b.add(wood2, uvBox(L, .11, .07), q * (TS - .02), TOW + BH / 2, 0, 0, PI / 2, e * a); if (e > 0) b.add(wood2, uvBox(1.3, .1, .07), q * 1.05, TOW + BH - .5, TS - .02, 0, 0, q * .8); else b.add(wood2, uvBox(1.3, .1, .07), q * 1.05, TOW + BH - .5, -TS + .02, 0, 0, q * .8); } for (const e of [-.3, .3]) b.add(steel, cyl(.03, .03, BH + 1.6, 6), e, TOW + BH / 2 + .4, q * (TS + .14)); for (let k = 0; k < 10; k++) b.add(steel, cyl(.022, .022, .6, 6), 0, TOW - .1 + k * .32, q * (TS + .14), 0, 0, PI / 2); }
-  // the concrete pipes: two lengths each, open right through
-  { const [x, z, rr] = PIPE, y = gh(x, z), p = at(b, x, y, z, rr), prof = [[.94, 0], [1.13, 0], [1.13, 1], [.94, 1]]; for (const o of [-1.12, 1.12]) for (const q of [-1, 1]) { const lg = new T.LatheGeometry(prof.concat([prof[0]]).map(([a, c]) => new T.Vector2(a, (c - .5) * 2.56)), 30); lg.rotateX(PI / 2); const m = lg.toNonIndexed(); m.computeVertexNormals(); p.add(con, m, o, 1.0, q * 1.3); const ring = new T.TorusGeometry(1.14, .06, 6, 28); p.add(bun, ring, o, 1, q * 2.5); } }
-  // painted start circles, warning signs, targets on the wall
-  const paintW = skin('#d8d2c0', .9); for (const q of [-1, 1]) { const tg = new T.RingGeometry(1, 1.14, 40); tg.rotateX(-PI / 2); const v = tg.attributes.position; for (let i = 0; i < v.count; i++) v.setY(i, gh(q * 19 + v.getX(i), -.4 + v.getZ(i)) + .015); b.add(paintW, tg, q * 19, 0, -.4); b.add(sign(q < 0 ? 'TEAM 1' : 'TEAM 2', '#8b8880', q < 0 ? '#8a2f22' : '#28506b', 512, 160), new T.PlaneGeometry(2.6, .8), q * 20.68, 2.1, -.4, 0, -q * PI / 2); }
-  b.add(sign('PROVING GROUNDS|LIVE FIRE', '#3a3a30', '#d2b24a', 512, 220, 0, { edge: '#d2b24a' }), new T.PlaneGeometry(3.4, 1.45), 0, 1.95, -12.68); for (const q of [-1, 1]) { const tg = paint((x, w, h) => { x.fillStyle = '#c9bfa6'; x.fillRect(0, 0, w, h); for (const [R, c] of [[.46, '#8a2f22'], [.34, '#c9bfa6'], [.22, '#8a2f22'], [.1, '#1c1a16']]) { x.fillStyle = c; x.beginPath(); x.arc(w / 2, h / 2, w * R, 0, 7); x.fill(); } for (let i = 0; i < 22; i++) { x.fillStyle = '#12100c'; x.beginPath(); x.arc(w * (.2 + r() * .6), h * (.2 + r() * .6), 2 + r() * 2, 0, 7); x.fill(); } }, 128, 128); b.add(tg, new T.PlaneGeometry(1.3, 1.3), q * 11, 1.6, -10.68); }
-  // outside: razor wire, scrub, hills, a dead truck
-  const rz = metal('#8f9493', .4); for (const w of PIT) if (w.k === 'pw') for (let i = 0; i < w.L / .5; i++) { const tg = new T.TorusGeometry(.2, .009, 3, 7); at(b, w.x, WT + .32, w.z, w.rr).add(rz, tg, -w.L / 2 + i * .5, 0, 0, 0, PI / 2 + .3); }
-  for (let i = 0; i < 34; i++) { const a = r() * PI * 2, R = 34 + r() * 26; b.add(i % 2 ? earth('dirt') : dirt, new T.ConeGeometry(9 + r() * 12, 4 + r() * 9, 7), Math.cos(a) * R * 1.35, -1, Math.sin(a) * R, 0, r() * 3); }
-  b.build(s); sun(s, [14, 22, 13], 21, 13, '#ffe0ae', 5, ['#dcd6c6', '#7d6847', 1.15]);
-  const dust = []; for (let i = 0; i < Math.round(9 * Q.parts); i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: puff('smoke'), color: '#c8b48e', transparent: true, opacity: .07, depthWrite: false })); sp.scale.set(6 + r() * 5, 2.4, 1); s.add(sp); dust.push([sp, r() * 40, (r() - .5) * 20, .4 + r() * .5]); } up.tick = dt => { up.t += dt; for (const [sp, o, z, v] of dust) sp.position.set(((up.t * v + o) % 42) - 21, 1 + Math.sin(up.t * .3 + o) * .3, z); }; return up;
-}
 
 /* ================= THE BATHS: tiled underground bath house, flooded pool, shower mazes, side washrooms ================= */
 const BH = 3.4, wl = (x, z, w, d, h = BH, k = 'tw', o = {}) => ({ x, z, w, d, h, k, ...o });
@@ -193,7 +133,7 @@ function baths(s) {
 
 export const MAPS = {
   dock: { n: 'Dockyard Grid', boxes: DOCK, spawns: DOCK_SP, water: 0, build: dock, env: .34 },
-  pit: { n: 'Proving Grounds', boxes: PIT, spawns: PIT_SP, water: 0, build: pit, env: .3 },
+  pit: { n: 'The Stack', boxes: STACK, spawns: STACK_SP, water: 0, build: stack, env: .32 },
   showers: { n: 'The Baths', boxes: BATH, spawns: BATH_SP, water: WATER, wet: inPool, build: baths, env: .2, roof: BH - .1 },
   market: { n: 'Bargain Morty’s', boxes: STORE, spawns: STORE_SP, water: 0, build: market, env: .24 },
 };
