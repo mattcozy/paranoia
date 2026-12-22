@@ -4,6 +4,7 @@
 - 4.7 SHIPPED: steady timer, mouse lock on first click/key (+ auto in desktop app), no PC auto-downgrades (hitching), phones capped at Medium (iPhone on Ultra = blank screen), light cap + blank-screen Lite fallback.
 - 4.7.1/4.7.2 SHIPPED: guns from Matt's sketches.
 - 4.8 SHIPPED: four Gunfight maps rebuilt from Matt's drawings.
+- 4.8.1 SHIPPED: blank screen (pn_look saved-name clash), spawn facing, Rift respawns.
 - 4.9 Clutter + mobile: shorter text (lobby, bet/hush/bribe, rules as goal+controls), lobby simplification, phone screen audit + self-repair.
 - 5.0 Quick game fixes: coin (clip, 1s faster, 50/50 check, streak cap 3), Blackjack (hidden, same-time 8s, one hand, hidden +10..15 spike), Cringe 20s/10s, Gunfight 5s gun pick.
 - 5.1 Pistol Duel rebuild.

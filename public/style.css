@@ -427,3 +427,8 @@ a.btn{text-decoration:none;display:grid;place-items:center;text-align:center}.in
   .touch .hp span{font-size:18px;min-width:38px}.touch .hp div{width:min(120px,22vw);height:6px}
   .touch .gear{top:calc(136px + var(--sat))!important;bottom:auto!important}
 }
+
+/* iPhone home-screen app: the page starts under the clock but iOS measures it short, leaving a strip at the bottom */
+html.sa{--sat:calc(env(safe-area-inset-top,0px) + 8px);height:calc(100% + env(safe-area-inset-top,0px))}
+html:has(#hud .xh),html:has(#hud .xh) body{background:#0b1012}
+@media (max-width:620px) and (orientation:portrait){.zcount{top:calc(106px + var(--sat))}}

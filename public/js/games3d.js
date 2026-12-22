@@ -14,7 +14,7 @@ export class Base {
   el(c, t = '') { const d = document.createElement('div'); d.className = c; d.textContent = t; hud.append(d); this.els.push(d); return d; }
   stage(st) { this.st = st; if (st === 'play' && !this.playing) { this.playing = true; this.t0 = performance.now(); this.onPlay && this.onPlay(); } }
   rt(dt, f) { this.sent += dt; if (this.sent > .05) { this.sent = 0; this.ctx.rt(f()); } }
-  look(i) { this.yaw -= i.lx; this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - i.ly)); }
+  look(i) { if (this.st === 'load' || this.st === 'pick' || !this.st) return; this.yaw -= i.lx; this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - i.ly)); }
   onRt() {} onEv() {}
   names() { const tall = view.w < view.h; if (this.nl !== tall) { this.nl = tall; (this.ne || []).forEach(e => e.remove()); this.ne = [this.ctx.a, this.ctx.b].map((id, i) => { const e = this.el('split', this.ctx.player(id).name); e.style.cssText = tall ? `left:12px;top:calc(${i * 50 + 50}% - 44px)` : `left:calc(${i * 50}% + 14px);bottom:14px`; return e; }); } }
   hint(show) { if (!this.f || TOUCH) return; if (!this.hn) this.hn = this.el('hnote', 'Click the screen to aim with your mouse'); this.hn.style.display = show && !this.c.locked ? '' : 'none'; }

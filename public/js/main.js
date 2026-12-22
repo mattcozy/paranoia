@@ -158,21 +158,30 @@ function endGame() { resetAff(); if (fitS.pelter) { fitS.pelter.dispose(); fitS.
 let slowT = 0, slowSaid = false, last = performance.now(), box = { x: 0, y: 0, w: 1, h: 1 };
 function layout() { const vis = panel.childElementCount > 0, r = panel.getBoundingClientRect(); if (!vis) box = { x: 0, y: 0, w: view.w, h: view.h }; else if (r.left > 10) box = { x: 0, y: 0, w: r.left, h: view.h }; else box = { x: 0, y: 0, w: view.w, h: Math.max(120, r.top + 14) }; }
 new ResizeObserver(layout).observe(panel); addEventListener('resize', () => requestAnimationFrame(layout));
+// Safety net: if a position, speed or view angle ever turns into garbage, put back the last good one instead of showing nothing.
+const VIT = ['yaw', 'pitch', 'vx', 'vz', 'kx', 'ky', 'shk', 'eye', 'lift', 'sl', 'shake', 'dip', 'spread'], num = v => typeof v !== 'number' || Number.isFinite(v);
+function healthy(g) {
+  const p = g.p, v = g.v, bad = []; if (!p || typeof p !== 'object') return; for (const k of VIT) if (!num(g[k])) bad.push(k); for (const k in p) if (!num(p[k])) bad.push('p.' + k); if (v && typeof v === 'object') for (const k in v) if (!num(v[k])) bad.push('v.' + k);
+  if (!bad.length) { const G = g.okv || (g.okv = { p: {}, g: {} }); Object.assign(G.p, p); for (const k of VIT) if (typeof g[k] === 'number') G.g[k] = g[k]; return; }
+  const G = g.okv || { p: {}, g: {} }; for (const k in p) if (!num(p[k])) p[k] = G.p[k] ?? 0; for (const k of VIT) if (!num(g[k])) g[k] = ['yaw', 'pitch', 'eye'].includes(k) ? G.g[k] ?? (k === 'eye' ? 1.55 : 0) : 0; if (v && typeof v === 'object') for (const k in v) if (!num(v[k])) v[k] = 0;
+  if (g.c) { if (!num(g.c.lx)) g.c.lx = 0; if (!num(g.c.ly)) g.c.ly = 0; } if (!num(In.look)) In.look = 1; if (!g.okSaid) { g.okSaid = 1; dev('gfx', `bad numbers repaired: ${bad.join(', ')}`); }
+}
 function frame(t) {
-  requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; const dt = Math.min(.05, Math.max(.001, raw)); perf(raw);
+  requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; const dt = Math.min(.05, Math.max(.001, raw || .016)); perf(raw);
   try {
-    den.flying(dt); if (game) { game.update(dt); game && game.pelter && game.pelter.update(dt); game && game.render(); game && blankProbe(); rpCap(); if (game && S && S.game && S.game.stage === 'load' && !game.ldd && (S.you === S.game.a || S.you === S.game.b)) { game.lf++; if (game.lf > 14 || (game.lf > 3 && performance.now() - game.lt > 7000)) { game.ldd = true; g({ a: 'loaded' }); } } }
+    den.flying(dt); if (game) { game.update(dt); game && healthy(game); game && game.pelter && game.pelter.update(dt); game && game.render(); game && blankProbe(); rpCap(); if (game && S && S.game && S.game.stage === 'load' && !game.ldd && (S.you === S.game.a || S.you === S.game.b)) { game.lf++; if (game.lf > 14 || (game.lf > 3 && performance.now() - game.lt > 7000)) { game.ldd = true; g({ a: 'loaded' }); } } }
     else if (stage === 'fit') { fitS.update(dt); fitS.pelter && fitS.pelter.update(dt); fitS.render(box.x, box.y, box.w, box.h); }
     else if (stage !== 'none') { den.cringe = Math.max(0, Math.min(1, den.cringe + (den.cringeTo ? dt / 11 : -dt * 1.5))); den.update(dt); den.render(box.x, box.y, box.w, box.h); }
   } catch (e) { if (!frame.e) { frame.e = 1; console.error(e); } }
 }
+if (navigator.standalone) document.documentElement.classList.add('sa');
 requestAnimationFrame(frame); window.__pn = { get game() { return game; }, get S() { return S; }, den, R, send: m => send(m) };
 
 /* ---------- your look: suit, tie, hat, face piece, extra ---------- */
 let sentLook = false, editing = false, picking; const LK = [['Suit', 'c'], ['Tie', 'c'], ['Hat', 0], ['Face', 1], ['Extra', 5]];
 const lkName = (i, v) => LK[i][1] === 'c' ? (v < 0 ? 'Original' : ['Black', 'White', 'Red', 'Orange', 'Yellow', 'Green', 'Teal', 'Blue', 'Purple', 'Pink'][v]) : CLOSET[LK[i][1]][1][Math.max(0, v)][0];
 const lkLen = i => LK[i][1] === 'c' ? COLORS.length : CLOSET[LK[i][1]][1].length, lkMin = i => LK[i][1] === 'c' ? -1 : 0;
-function lookView() { const me = P(S.you); let L = (me.look || store.get('pn_look') || [-1, -1, 0, 0, 0, -1]).slice(); while (L.length < 6) L.push(-1); if (L[5] >= 0 && !owned(L[5])) L[5] = -1; const img = h('img', { class: 'lookpic', alt: 'Your character' }), rows = [];
+function lookView() { const me = P(S.you); let L = (me.look || (Array.isArray(store.get('pn_look')) && store.get('pn_look')) || [-1, -1, 0, 0, 0, -1]).slice(); while (L.length < 6) L.push(-1); if (L[5] >= 0 && !owned(L[5])) L[5] = -1; const img = h('img', { class: 'lookpic', alt: 'Your character' }), rows = [];
   const save = () => { store.set('pn_look', L); send({ t: 'look', look: L }); paint(); }, paint = () => { oPaint(); img.src = face(me.char, true) || ''; rows.forEach((r, i) => { r.out.textContent = lkName(i, L[i]); if (r.sw) r.sw.style.background = L[i] < 0 ? 'transparent' : COLORS[L[i]]; }); };
   const step = (i, d) => { const lo = lkMin(i), n = lkLen(i) - lo; L[i] = ((L[i] - lo + d) % n + n) % n + lo; snd.tap(); save(); };
   LK.forEach(([n, k], i) => { const out = h('output', {}), sw = k === 'c' ? h('i', { class: 'sw1' }) : null; rows.push({ out, sw }); });

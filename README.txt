@@ -1,4 +1,12 @@
-PARANOIA (alpha 4.8)
+PARANOIA (alpha 4.8.1)
+
+NEW IN 4.8.1 (blank screen and spawn fixes)
+- Fixed the blank screen in the shooters on phones and controllers. Dressing up your character was overwriting the look speed setting.
+- If a position or view angle ever goes bad again, the game repairs it instead of showing nothing.
+- Rift Duel: you start and respawn facing the arena. Two respawn points were inside solid towers; moved to open floor.
+- Last Night: you start facing the yard instead of a trailer wall.
+- Gunfight: moving the mouse or thumb while the match loads no longer turns you around before it starts.
+- iPhone: "undead nearby" no longer covers the score, and the home-screen app should fill the whole screen.
 
 NEW IN 4.8 (Gunfight maps rebuilt from Matt's drawings)
 - Dockyard Grid: raised catwalk with stairs, Alpha and Beta platforms, stacked containers, a container you can run through, forklifts.

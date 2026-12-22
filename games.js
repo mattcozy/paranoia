@@ -280,7 +280,7 @@ const DRINKS = ['salts', 'booze', 'poison', 'pills'];
 class Rift extends Mini {
   static id = 'rift'; static title = 'Rift Duel'; static bets = true; static sab = ['flip', 'shake', 'ink'];
   static rules = 'Run to the table and pick what your opponent drinks. Then it’s swords, portals and jetpacks. First to 3 kills.';
-  static SP = [[-15, 0], [15, 0], [-14, -9], [14, 9]];
+  static SP = [[-15, 0], [15, 0], [-14, 6], [14, -6]]; // open floor only: the towers are solid
   start() { const z = v => ({ [this.a]: v, [this.b]: v }); this.k = z(0); this.hp = z(100); this.max = z(100); this.dead = z(0); this.safe = z(0); this.dmg = z(0); this.cd = z(0); this.pos = {}; this.drink = {}; this.load(() => this.go('table', 16000, () => this.fight())); }
   fight() { for (const p of [this.a, this.b]) if (!this.drink[p]) this.drink[p] = pick(DRINKS); for (const p of [this.a, this.b]) { this.max[p] = this.drink[p] === 'pills' ? 125 : 100; this.hp[p] = this.max[p]; } this.go('count', 3600, () => { this.go('play', 150000, () => this.time()); this.tick(); }); }
   tick() { if (this.over || this.stage !== 'play') return; for (const p of [this.a, this.b]) if (this.drink[p] === 'poison' && this.now > this.dead[p]) { this.hp[p] -= 1; if (this.hp[p] <= 0) this.kill(this.other(p), p, 'poison'); else if (Math.round(this.hp[p]) % 5 === 0) this.cast({ e: 'hp', who: p, hp: Math.ceil(this.hp[p]) }); } this.later(1000, () => this.tick()); }

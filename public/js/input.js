@@ -2,8 +2,10 @@
 const g = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } }, s = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 export const TOUCH = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine) and (min-width:1100px)').matches;
 export const CONSOLE = /Xbox/i.test(navigator.userAgent) ? 'Xbox' : /PlayStation/i.test(navigator.userAgent) ? 'PlayStation' : /Nintendo/i.test(navigator.userAgent) ? 'Nintendo' : /Valve|SteamDeck|GamepadUI/i.test(navigator.userAgent) ? 'Deck' : '';
-export const In = { pad: false, keys: false, lock: false, last: TOUCH ? 'touch' : 'mouse', mode: g('pn_ctl', 'auto'), look: g('pn_look', 1), inv: g('pn_inv', false), fps: g('pn_fps', false), x: innerWidth / 2, y: innerHeight / 2 };
-export const set = (k, v) => { In[k] = v; s({ mode: 'pn_ctl', look: 'pn_look', inv: 'pn_inv', fps: 'pn_fps' }[k], v); };
+// Look speed used to share its saved name with your outfit, so dressing up broke aiming (and blanked the screen) on phones and controllers
+const speed = () => { let v = g('pn_aim', null); if (typeof v !== 'number') { const o = g('pn_look', null); v = typeof o === 'number' ? o : 1; if (typeof o === 'number') { try { localStorage.removeItem('pn_look'); } catch {} s('pn_aim', v); } } return v > .1 && v < 5 ? v : 1; };
+export const In = { pad: false, keys: false, lock: false, last: TOUCH ? 'touch' : 'mouse', mode: g('pn_ctl', 'auto'), look: speed(), inv: g('pn_inv', false), fps: g('pn_fps', false), x: innerWidth / 2, y: innerHeight / 2 };
+export const set = (k, v) => { In[k] = v; s({ mode: 'pn_ctl', look: 'pn_aim', inv: 'pn_inv', fps: 'pn_fps' }[k], v); };
 export function pad() { try { let any = null; for (const p of navigator.getGamepads ? navigator.getGamepads() : []) if (p && p.connected && p.buttons.length > 9) { if (p.buttons.some(b => b.pressed) || p.axes.some((a, i) => i < 4 && Math.abs(a) > .5)) return p; any = any || p; } return any; } catch { return null; } }
 export const busy = p => p.buttons.some(b => b.pressed) || p.axes.some((a, i) => i < 4 && Math.abs(a) > .3);
 // pointer mode: one cursor and one button have to be enough to play everything
