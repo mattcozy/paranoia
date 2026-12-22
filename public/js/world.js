@@ -143,6 +143,7 @@ export class Den {
     this.lamp.visible = this.ct < 0; const as = w / h, d = as < .9 ? 11.5 / Math.max(.62, as) * .82 : 10; let a = this.ang; const c = this.ct >= 0;
     this.cam.position.set(Math.sin(a) * d * .78, d * .62, Math.cos(a) * d * .78); if (c) { this.cam.position.multiplyScalar(this.cslow ? .55 : .8); if (this.cslow) this.cam.position.y += 1.2; const up = this.cam.position.clone().sub(this.coin.position).normalize(), qt = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), up); // face of the coin toward the camera
       const right = new T.Vector3(0, 1, 0).cross(up).normalize(), f = new T.Vector3().crossVectors(right, up), mt = new T.Matrix4().makeBasis(right, up, f); qt.setFromRotationMatrix(mt); this.coin.quaternion.premultiply(qt); if (this.side === 'tails') this.coin.rotateY(0); }
+    if (this.wallsG) { const P = this.cam.position, l = Math.hypot(P.x, P.z) || 1; for (const [g, X, Z] of this.wallsG) g.visible = l < 6 || (P.x * X + P.z * Z) / l < .3; } // walls between you and the table step aside
     this.cam.lookAt(0, c ? 1.6 : 1, 0); this.paint(x, y, w, h);
   }
 }

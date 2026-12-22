@@ -1,4 +1,13 @@
-PARANOIA (alpha 4.8.3)
+PARANOIA (alpha 4.9)
+
+NEW IN 4.9 (less clutter, better on phones)
+- The "How money works" page no longer covers the screen at the start of every game. It's in the menu.
+- One place tells you what to do. The three bars stacked at the top are gone.
+- Betting: tap the face you think wins. Buttons say what you're paying ("Pay $160 to hear it").
+- Lobby: bigger room code, "Add a bot" sits with the players, Start is always on screen, settings are tucked away.
+- Mini game rules are one line for the goal and one for your controls.
+- Sound and music are in the menu.
+- Phones: the screen checks itself and repairs missing buttons after turning, typing, or switching apps.
 
 NEW IN 4.8.3 (Last Night: the Theater Lobby)
 - Second map for Last Night, built from Matt's drawing. Each match picks the Trailer Park or the Theater Lobby at random.
