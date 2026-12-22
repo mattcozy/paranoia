@@ -24,12 +24,13 @@ export class Shooter extends Base {
   hurtFrom(x, z, k) { this.hurtK = Math.min(1, this.hurtK + k); snd.hurt(); if (x == null || !this.dirs) return; const a = Math.atan2(-(x - this.p.x), -(z - this.p.z)) - this.yaw, e = $e('i'); e.style.transform = `rotate(${-a}rad)`; this.dirs.append(e); setTimeout(() => e.remove(), 900); }
   hold(c, w) { if (c.w === w) return; c.w = w; for (const k in c.guns) c.guns[k].visible = false; if (!c.guns[w]) { c.guns[w] = buildGun(w); c.guns[w].scale.setScalar(1.25); if (w < 5) { const r = c.guns[w].userData.rh; c.guns[w].position.set(0, (-.1 - r[1]) * 1.25, (.1 - r[2]) * 1.25); } c.guns[w].traverse(o => { o.castShadow = true; }); c.gunH.add(c.guns[w]); } c.guns[w].visible = true; }
   give(main, res = Infinity) { this.inv = main == null ? [5] : [main, 5]; this.amm = {}; this.res = { 5: Infinity }; for (const w of this.inv) this.amm[w] = ARMS[w].mag; if (main != null) { this.res[main] = res === Infinity ? res : Math.max(0, res - ARMS[main].mag); } this.equip(this.inv[0]); }
-  equip(w) { this.w = w; this.relT = 0; this.cdn = Math.max(this.cdn, .28); this.rig.set(w); snd.clack(.2, 1500); }
+  equip(w) { this.c && this.c.unaim && this.c.unaim(); this.w = w; this.relT = 0; this.cdn = Math.max(this.cdn, .28); this.rig.set(w); snd.clack(.2, 1500); }
   lockUI(k) { if (!TOUCH) return; if (!this.ring) { this.ring = document.createElement('div'); this.ring.className = 'lockring'; this.ring.innerHTML = '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/></svg>'; document.getElementById('hud').append(this.ring); this.els && this.els.push(this.ring); } const on = k > .02; if (on !== this.ringOn) { this.ring.style.opacity = on ? 1 : 0; this.ringOn = on; } if (on) { this.ring.style.setProperty('--k', k.toFixed(3)); this.ring.classList.toggle('full', k >= 1); } }
   reload() { const a = ARMS[this.w]; if (this.relT > 0 || this.amm[this.w] >= a.mag || !(this.res[this.w] > 0)) return; this.relT = a.rel; snd.clack(.3, 1300); setTimeout(() => snd.clack(.35, 2200), a.rel * 620); }
   // local player: movement, aiming and firing. o: can, target() for aim assist, fire(shots)
   drive(dt, o) {
     const c = this.c, p = this.p, i = c.poll(dt), a = ARMS[this.w] || ARMS[5]; this.hint(o.can && !this.dead); this.cdn -= dt; this.slcd -= dt; const can = o.can && !this.dead && !this.over;
+    if (this.dead) c.unaim && c.unaim(true);
     let ads = !!i.ads && can && !(this.relT > 0), fwd = c.my < -.35, run = c.run && fwd && !ads && can && this.sl <= 0 && !(c.fire && this.cdn < .1);
     // Aim help. Phones: a medium pull that fades with distance, then auto-fire only after staying on the body for a beat
     // (0.4s from the hip, 0.25s aimed in but you must be closer to dead-on; slower while you move; a sharp strafe or slide by

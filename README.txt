@@ -1,4 +1,7 @@
-PARANOIA (alpha 5.3.1)
+PARANOIA (alpha 5.3.2)
+
+NEW IN 5.3.2
+- Every new life and gun change starts from the hip. AIM used to stay on, so the sniper could start already in its scope.
 
 NEW IN 5.3.1
 - Updates reach phones right away (they could run the old version for 10 minutes before), and an app left open notices new versions.
