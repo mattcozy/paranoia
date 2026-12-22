@@ -2,11 +2,12 @@
 // Bots: stand-in players for playing solo or testing. They live on the server and act only through the
 // same messages a real player's screen sends, so the server checks everything they do the same way.
 const C = require('./content');
-const { GAMES, stick, pick, rnd, clamp } = require('./games');
+const { GAMES, CARS, stick, pick, rnd, clamp } = require('./games');
+const { drive } = require('./botplay');
 
 const NAMES = ['Clank', 'Toaster', 'Dot', 'Widget', 'Sprocket', 'Beep', 'Fuse', 'Gizmo', 'Rusty', 'Bolt', 'Unit Gary', 'Doorbell'];
-// Mini games a bot can actually fight in. The rest need real thumbs (or a voice), so a bot fight draws from these instead.
-const CAN = ['duel', 'blackjack', 'quip', 'draw', 'fit', 'roulette', 'pill', 'zombies'];
+// Mini games a bot can fight in: everything except Cringe-Off, which needs a voice.
+const CAN = ['duel', 'blackjack', 'quip', 'draw', 'fit', 'roulette', 'pill', 'zombies', 'fps', 'rift', 'race', 'knife'];
 const canFight = g => CAN.includes(g);
 const ANSWERS = ['A haunted vending machine', 'Forty raccoons in a trench coat', 'Whatever is in the back of the fridge', 'A strongly worded letter', 'Crying in a parking lot, but make it fashion', 'Three ferrets and a dream', 'Gas station sushi', 'My browser history', 'A pigeon with a motivational podcast', 'Dad’s cargo shorts', 'Getting left on read by my own mom', 'One (1) soggy fry', 'Accidentally waving back', 'The group chat at 3am', 'Reply all', 'Microwaved fish in the break room', 'A suspiciously cheap timeshare', 'Losing to a robot at a party game', 'Beef. Emotionally.', 'A canoe full of soup', 'Lawyer up immediately', 'Pretending the phone call dropped', 'A goose with a grudge', 'Eleven unread voicemails'];
 const THROW = ['mayo', 'worms', 'plank', 'chair'], PRICE = { mayo: 25, worms: 50, plank: 100, chair: 200 };
@@ -58,6 +59,8 @@ function act(room, p, t, g) {
     return;
   }
   // fighting
+  if (id === 'fps' && st === 'pick' && g.cls[me] == null && once(p, 'gun', 1500, 5000)) G({ a: 'class', c: rnd(4) });
+  drive(room, p, g, CARS);
   if (id === 'blackjack' && st === 'play' && !g.done[me] && !g.want[me] && once(p, 'bj' + g.key, 1200, 4200)) { const T = g.seen(me), d = g.add[me]; G({ a: d ? (T < 6 ? 'hit' : 'stand') : T <= 8 && Math.random() < .45 ? 'drink' : T < 17 || (T < 19 && Math.random() < .15) ? 'hit' : 'stand' }); }
   if (id === 'duel') {
     if (st === 'ready' && once(p, 'jump', 600, 2500) && Math.random() < .05) G({ a: 'early', n: g.n });

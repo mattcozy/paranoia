@@ -11,9 +11,10 @@
 - 5.0 SHIPPED: Quick game fixes: coin (clip, 1s faster, 50/50 check, streak cap 3), Blackjack (hidden, same-time 8s, one hand, hidden +10..15 spike), Cringe 20s/10s, Gunfight 5s gun pick.
 - 5.1 SHIPPED: Pistol Duel rebuild (public/js/duel.js + west.js).
 - 5.2 SHIPPED: Rift Duel rework (gates, 5 islands, best of 3).
-- 5.3 Bots in Gunfight, Rift, Getaway, knife; bot tuning (moved up by Matt 2026-12-22).
-- 5.4 Knife execution + glass + reveal, Bitter Pill abduction, Getaway steering + exit marker (then touch up bots).
-- 5.5 Gunfight gun roles (then touch up bots).
+- 5.3 SHIPPED (botplay.js, botdata.json): Bots play Gunfight, Rift, Getaway, knife. Existing bots NOT retuned.
+- 5.4 Knife: see it at the start, lots more glass. Getaway: looser steering, unstick. (then touch up those bots)
+- 5.5 Gunfight: own sound, recoil and fire speed per gun.
+- CUT by Matt 2026-12-22: tuning existing bots, knife execution cam, Bitter Pill abduction, Getaway exit marker + arrow, gun roles, grittier maps. Ignore those lines below.
 
 TOP PRIORITY: less clutter + mobile fixes.
 

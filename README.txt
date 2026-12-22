@@ -1,4 +1,9 @@
-PARANOIA (alpha 5.2)
+PARANOIA (alpha 5.3)
+
+NEW IN 5.3 (bots only)
+- Bots now play 1v1 Gunfight (all four maps), Rift Duel, the Getaway and the knife game. Cringe-Off is the only one they skip, because it needs a voice.
+- They play by the same rules as you: they have to see you to shoot, react at a human speed, miss, reload, and can't see in the dark.
+- Nothing else changed.
 
 NEW IN 5.2 (Rift Duel rework)
 - New map: five islands in space with gates you run through. Tap a gate far away to make it your exit, then run into any gate and you come out there.

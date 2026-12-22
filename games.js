@@ -58,6 +58,8 @@ class Gunfight extends Mini {
     const sc = by === who ? this.other(who) : by; this.k[sc]++; const ne = this.roll(who); this.hp[who] = 100; this.hitAt[who] = 0; this.died[who] = now; this.dead[who] = now + 5000; this.safe[who] = now + 6100;
     this.cast({ e: 'kill', by, who, how, k: this.k, eq: { [who]: ne }, cls: { [who]: this.cls[who] } }); this.room.push(); if (this.k[sc] >= 3) { this.stage = 'end'; this.room.after(2200, () => this.finish(sc, `3 to ${this.k[this.other(sc)]}`)); }
   }
+  // where everyone is, so a bot can look for you
+  rt(pid, d) { if (d[0] === 'p') (this.pos || (this.pos = {}))[pid] = { x: clamp(num(d[1]), -40, 40), y: clamp(num(d[2]), -4, 20), z: clamp(num(d[3]), -40, 40) }; }
   msg(pid, m) {
     if (!this.isF(pid)) return;
     // Lethal and tactical gear. Each kind hurts in its own way; rate limits keep spam out.
@@ -365,4 +367,4 @@ class Pill extends Mini {
   view(pid) { const rev = this.stage === 'reveal'; return { ...this.base(), fake: this.fake, dealer: this.dealer, taker: this.taker, offer: this.offer, swap: this.swap, poison: pid === this.dealer || rev ? this.poison : null, loser: rev ? this.loser : null }; }
 }
 
-module.exports = { stick, GAMES: { duel: Duel, blackjack: Blackjack, cringe: Cringe, quip: Quip, draw: Draw, fit: Fit, fps: Gunfight, zombies: Zombies, race: Getaway, knife: Knife, rift: Rift, roulette: DeadWeight, pill: Pill }, CARS, rnd, pick, shuffle, clean, num, clamp };
+module.exports = { stick, GAMES: { duel: Duel, blackjack: Blackjack, cringe: Cringe, quip: Quip, draw: Draw, fit: Fit, fps: Gunfight, zombies: Zombies, race: Getaway, knife: Knife, rift: Rift, roulette: DeadWeight, pill: Pill }, Nav, CARS, rnd, pick, shuffle, clean, num, clamp };

@@ -1,7 +1,7 @@
 {
   "name": "paranoia-desktop",
   "productName": "Paranoia",
-  "version": "5.2.0",
+  "version": "5.3.0",
   "description": "Paranoia party game: host or join from your desktop",
   "main": "main.js",
   "private": true,
