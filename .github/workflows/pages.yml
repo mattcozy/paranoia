@@ -30,6 +30,9 @@ jobs:
           window.PN = { static: true, cloud: "https://paranoia.mattcozy.workers.dev", pages: "https://${OWNER}.github.io/${NAME}/", releases: "https://github.com/${GITHUB_REPOSITORY}/releases/latest", relay: "https://ntfy.sh", topic: "paranoia-party-rooms-v1-" };
           JS
           touch _site/.nojekyll
+          echo "$GITHUB_SHA" > _site/build.txt
+          # every version's code lives in its own folder, so a phone can never mix old files with new ones
+          node scripts/version-site.js _site "${GITHUB_SHA:0:10}"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
