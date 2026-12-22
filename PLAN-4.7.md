@@ -8,7 +8,7 @@
 - 4.8.2 SHIPPED: The Stack replaces Proving Grounds (server id still 'pit', spawns left/right), guns straight at idle.
 - 4.8.3 SHIPPED: Theater Lobby for Last Night (layout in scripts/lobby-layout.js, multi-floor walking in games.js Nav).
 - 4.9 SHIPPED: Clutter + mobile: shorter text (lobby, bet/hush/bribe, rules as goal+controls), lobby simplification, phone screen audit + self-repair.
-- 5.0 Quick game fixes: coin (clip, 1s faster, 50/50 check, streak cap 3), Blackjack (hidden, same-time 8s, one hand, hidden +10..15 spike), Cringe 20s/10s, Gunfight 5s gun pick.
+- 5.0 SHIPPED: Quick game fixes: coin (clip, 1s faster, 50/50 check, streak cap 3), Blackjack (hidden, same-time 8s, one hand, hidden +10..15 spike), Cringe 20s/10s, Gunfight 5s gun pick.
 - 5.1 Pistol Duel rebuild.
 - 5.2 Rift Duel rework.
 - 5.3 Knife execution + glass + reveal, Bitter Pill abduction, Getaway steering + exit marker.

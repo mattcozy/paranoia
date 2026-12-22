@@ -78,8 +78,8 @@ class Room {
   }
   setNamed(id) { this.turn.named = id; this.coin(); }
   coin() {
-    const t = this.turn; t.coin = FORCE_COIN || (Math.random() < .5 ? 'heads' : 'tails'); this.phase = 'coin';
-    if (t.coin === 'heads') { t.out = true; this.after(8200, () => this.reveal()); } else { t.game = this.drawGame(); this.after(8200, () => this.versus()); } this.push();
+    const t = this.turn; { const L = this.flips || (this.flips = []), n = L.length; t.coin = FORCE_COIN || (n > 2 && L[n - 1] === L[n - 2] && L[n - 2] === L[n - 3] ? (L[n - 1] === 'heads' ? 'tails' : 'heads') : Math.random() < .5 ? 'heads' : 'tails'); L.push(t.coin); if (n > 5) L.shift(); } this.phase = 'coin';
+    if (t.coin === 'heads') { t.out = true; this.after(7200, () => this.reveal()); } else { t.game = this.drawGame(); this.after(7200, () => this.versus()); } this.push();
   }
   // the quiet one never shows up the first time around the circle
   // the knife round: the host sets how often (off, rare, once a night, often). Never on the very first fight of a night.

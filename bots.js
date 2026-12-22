@@ -58,7 +58,7 @@ function act(room, p, t, g) {
     return;
   }
   // fighting
-  if (id === 'blackjack' && st === 'play' && g.who === me && once(p, 'bj', 1200, 2800)) { const T = g.T(me), foe = g.other(me); if (!g.used[me] && !g.done[foe] && T <= 11 && Math.random() < .35) G({ a: 'spike' }); else G({ a: T < 17 || (T < 19 && Math.random() < .2) ? 'hit' : 'stand' }); }
+  if (id === 'blackjack' && st === 'play' && !g.done[me] && !g.want[me] && once(p, 'bj' + g.key, 1200, 4200)) { const T = g.seen(me), d = g.add[me]; G({ a: d ? (T < 6 ? 'hit' : 'stand') : T <= 8 && Math.random() < .45 ? 'drink' : T < 17 || (T < 19 && Math.random() < .15) ? 'hit' : 'stand' }); }
   if (id === 'duel') {
     if (st === 'ready' && once(p, 'jump', 600, 2500) && Math.random() < .05) G({ a: 'early', n: g.n });
     // a bot's draw is about as quick as a person's, give or take

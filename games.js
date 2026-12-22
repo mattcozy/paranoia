@@ -28,10 +28,10 @@ class Mini {
   load(f) { this.ldd = {}; this.after = f; this.go('load', 14000, f); }
   loaded(pid) { if (this.stage !== 'load' || !this.isF(pid)) return; this.ldd[pid] = true; if (this.ldd[this.a] && this.ldd[this.b]) { const f = this.after; this.after = null; f && f(); } }
   voters() { return this.room.players.filter(p => p.on && !this.isF(p.id)); }
-  startVote(entries, anon, ask, between) {
+  startVote(entries, anon, ask, between, ms = 25000) {
     this.entries = anon ? shuffle(entries) : entries; this.anon = anon; this.ask = ask; this.votes = {};
     if (!this.voters().length) return this.tie('Nobody around to vote');
-    const open = () => this.go('vote', 25000, () => this.endVote()); between ? between(open) : open();
+    const open = () => this.go('vote', ms, () => this.endVote()); between ? between(open) : open();
   }
   vote(pid, i) { if (this.stage !== 'vote' || this.isF(pid) || !(i === 0 || i === 1)) return; this.votes[pid] = i; if (this.voters().every(v => this.votes[v.id] != null)) this.endVote(); else this.room.push(); }
   endVote() { const t = [0, 0]; Object.values(this.votes).forEach(i => t[i]++); this.tally = t; const w = t[0] === t[1] ? null : this.entries[t[0] > t[1] ? 0 : 1].by; if (w) this.won && this.won(w); this.go('tally', this.tallyMs || 8500, () => w ? this.finish(w, `${Math.max(...t)} to ${Math.min(...t)}`) : this.tie('Dead even vote')); }
@@ -42,12 +42,12 @@ class Mini {
 const WEP = [{ d: 32, h: 1.4, gap: 88, far: 16 }, { d: 24, h: 1.35, gap: 54, far: 9 }, { d: 18, h: 1.2, gap: 180, far: 7, n: 10 }, { d: 100, h: 1.5, gap: 1100, far: 60 }, { d: 0, h: 1, gap: 0, far: 0 }, { d: 34, h: 1.5, gap: 130, far: 11 }];
 class Gunfight extends Mini {
   static id = 'fps'; static title = '1v1 Gunfight'; static bets = true; static sab = ['flip', 'shake', 'ink'];
-  static rules = 'Pick a class. Each gun is good for one life: die and it’s gone, and you get one you haven’t used (swap while you wait to respawn). Run out and it’s pistol only. Headshots hurt more. First to 3 kills.';
+  static rules = 'First to 3 kills. When you die you have 5 seconds to pick a gun. Do nothing and you keep the one you had. Headshots hurt more.';
   start() {
-    const z = v => ({ [this.a]: v, [this.b]: v }); this.k = z(0); this.hp = z(100); this.hitAt = z(0); this.dead = z(0); this.safe = z(0); this.last = z(0); this.dmg = z(0); this.cls = {}; this.used = { [this.a]: new Set(), [this.b]: new Set() }; this.eq = {}; this.had = { [this.a]: new Set(), [this.b]: new Set() }; this.eqT = {}; this.roll(this.a); this.roll(this.b);
+    const z = v => ({ [this.a]: v, [this.b]: v }); this.k = z(0); this.hp = z(100); this.hitAt = z(0); this.dead = z(0); this.safe = z(0); this.last = z(0); this.dmg = z(0); this.cls = {}; this.died = z(0); this.eq = {}; this.had = { [this.a]: new Set(), [this.b]: new Set() }; this.eqT = {}; this.roll(this.a); this.roll(this.b);
     this.map = ((typeof process !== 'undefined' && process.env.PARANOIA_MAP) || '') || pick(['market', 'dock', 'pit', 'showers']); this.go('pick', 12000, () => this.count());
   }
-  count() { for (const p of [this.a, this.b]) { if (this.cls[p] == null) this.cls[p] = rnd(5); this.used[p].add(this.cls[p]); } this.load(() => this.go('count', 3800, () => this.go('play', 90000, () => this.time()))); }
+  count() { for (const p of [this.a, this.b]) if (this.cls[p] == null) this.cls[p] = rnd(5); this.load(() => this.go('count', 3800, () => this.go('play', 90000, () => this.time()))); }
   time() { const x = this.k[this.a], y = this.k[this.b]; if (x !== y) return this.finish(x > y ? this.a : this.b, `${Math.max(x, y)} to ${Math.min(x, y)}`); const p = Math.round(this.dmg[this.a]), q = Math.round(this.dmg[this.b]); p === q ? this.tie('Tied on kills and damage') : this.finish(p > q ? this.a : this.b, `Tied on kills, ${Math.max(p, q)} damage to ${Math.min(p, q)}`); }
   cur(id) { const s = this.now - this.hitAt[id] - 4000; return Math.min(100, this.hp[id] + Math.max(0, s) * .03); }
   roll(p) { const k = pick(['frag', 'knife', 'thermite', 'flash', 'mine', 'glass']); this.eq[p] = k; this.had[p].add(k); return k; }
@@ -55,7 +55,7 @@ class Gunfight extends Mini {
     const now = this.now; if (this.stage !== 'play' || d <= 0 || now < this.dead[who] || now < this.safe[who]) return;
     const left = this.cur(who), took = Math.min(left, d); this.hp[who] = left - d; this.hitAt[who] = now; if (by !== who) this.dmg[by] += took;
     if (this.hp[who] > .5) return this.cast({ e: 'hp', who, by, hp: Math.ceil(this.hp[who]), head: how === 'head' });
-    const sc = by === who ? this.other(who) : by; this.k[sc]++; const ne = this.roll(who); { const U = this.used[who], left = [0, 1, 2, 3, 4].filter(c => !U.has(c)); this.cls[who] = left.length ? pick(left) : 5; if (left.length) U.add(this.cls[who]); } this.hp[who] = 100; this.hitAt[who] = 0; this.dead[who] = now + 2000; this.safe[who] = now + 3100;
+    const sc = by === who ? this.other(who) : by; this.k[sc]++; const ne = this.roll(who); this.hp[who] = 100; this.hitAt[who] = 0; this.died[who] = now; this.dead[who] = now + 5000; this.safe[who] = now + 6100;
     this.cast({ e: 'kill', by, who, how, k: this.k, eq: { [who]: ne }, cls: { [who]: this.cls[who] } }); this.room.push(); if (this.k[sc] >= 3) { this.stage = 'end'; this.room.after(2200, () => this.finish(sc, `3 to ${this.k[this.other(sc)]}`)); }
   }
   msg(pid, m) {
@@ -68,13 +68,13 @@ class Gunfight extends Mini {
       if (k === 'mine' && H.has('mine') && now - last > 600) { this.eqT[pid + k] = now; const e = fall(m.f, 3.8, 130), sf = fall(m.s, 3.8, 130) * .6; if (e) this.hurt(pid, foe2, e, 'mine'); if (sf) this.hurt(pid, pid, sf, 'mine'); }
       if (k === 'glass' && this.had[foe2].has('glass') && now - last > 480) { this.eqT[pid + k] = now; this.hurt(foe2, pid, 4, 'glass'); }
       return; }
-    if (m.a === 'class' && this.stage === 'play' && this.now < this.dead[pid] && Number.isInteger(m.c) && m.c >= 0 && m.c < 5) { const U = this.used[pid], auto = this.cls[pid]; if (auto !== 5 && (m.c === auto || !U.has(m.c))) { U.delete(auto); U.add(m.c); this.cls[pid] = m.c; this.room.push(); } return; }
+    if (m.a === 'class' && this.stage === 'play' && this.now < this.dead[pid] && Number.isInteger(m.c) && m.c >= 0 && m.c < 5) { this.cls[pid] = m.c; this.dead[pid] = Math.min(this.dead[pid], Math.max(this.died[pid] + 2000, this.now + 100)); this.safe[pid] = this.dead[pid] + 1100; this.cast({ e: 'up', who: pid, c: m.c, ms: Math.max(0, this.dead[pid] - this.now) }); return; }
     if (m.a === 'class' && this.stage === 'pick' && Number.isInteger(m.c) && m.c >= 0 && m.c < 5) { this.cls[pid] = m.c; if (this.cls[this.other(pid)] != null) this.count(); else this.room.push(); return; }
-    if (this.stage !== 'play' || this.now < this.dead[pid] - 1850) return; const foe = this.other(pid), me = this.cls[pid];
+    if (this.stage !== 'play' || (this.now < this.dead[pid] && this.now > this.died[pid] + 150)) return; const foe = this.other(pid), me = this.cls[pid];
     if (m.a === 'hit') { const w = m.w === 5 ? 5 : me, q = WEP[w]; if (!q.d || this.now - this.last[pid] < q.gap * .7) return; this.last[pid] = this.now; const dist = clamp(num(m.d), 0, 60), n = q.n ? clamp(m.n | 0, 1, q.n) : 1, fall = dist > q.far ? Math.max(.45, 1 - (dist - q.far) * .07) : 1; this.hurt(pid, foe, q.d * n * fall * (m.h ? q.h : 1), m.h ? 'head' : 'gun'); }
     else if (m.a === 'boom' && me === 4 && this.now - this.last[pid] > 350) { this.last[pid] = this.now; const f = d => (Number.isFinite(d) && d < 4.8 ? 190 * (1 - d / 5.6) : 0); const s = f(m.s) * .6, e = f(m.f); if (e) this.hurt(pid, foe, e, 'boom'); if (s) this.hurt(pid, pid, s, 'boom'); }
   }
-  view(pid) { return { ...this.base(), map: this.map, used: this.used[pid] ? [...this.used[pid]] : [], eq: this.eq, k: this.k, cls: this.stage === 'pick' ? { [pid]: this.cls[pid] } : this.cls, ready: Object.keys(this.cls).length, dmg: { [this.a]: Math.round(this.dmg[this.a]), [this.b]: Math.round(this.dmg[this.b]) } }; }
+  view(pid) { return { ...this.base(), map: this.map, eq: this.eq, k: this.k, cls: this.stage === 'pick' ? { [pid]: this.cls[pid] } : this.cls, ready: Object.keys(this.cls).length, dmg: { [this.a]: Math.round(this.dmg[this.a]), [this.b]: Math.round(this.dmg[this.b]) } }; }
 }
 
 /* ---------- Last Night: one horde, two players, the server runs the zombies ---------- */
@@ -210,27 +210,24 @@ class Duel extends Mini {
 /* ---------- Blackjack ---------- */
 class Blackjack extends Mini {
   static id = 'blackjack'; static title = 'Blackjack'; static bets = true;
-  static rules = 'Closest to 21 without going over wins. Take turns: Hit takes a card, Stand locks your hand. Once per hand you can spike their drink: their cards go blurry for a turn, but 10 gets added to YOUR total. Same total or both bust means a new hand.';
+  static rules = 'One hand each. Closest to 21 without going over wins. You both choose at the same time and only see each other’s first card. Once per fight you can down a mystery drink: it adds 10 to 15 to your total, and nobody finds out how much until the end.';
   static total(h, add = 0) { let t = add, ace = 0; for (const c of h) { t += Math.min(10, c.r); if (c.r === 1) ace++; } return ace && t + 10 <= 21 ? t + 10 : t; }
-  start() { this.n = 0; this.deal(); }
-  T(p) { return Blackjack.total(this.h[p], this.add[p]); }
-  deal() { this.n++; const d = []; for (const s of 'SHDC') for (let r = 1; r <= 13; r++) d.push({ r, s }); this.deck = shuffle(d); this.h = { [this.a]: [this.deck.pop(), this.deck.pop()], [this.b]: [this.deck.pop(), this.deck.pop()] }; this.add = { [this.a]: 0, [this.b]: 0 }; this.done = {}; this.used = {}; this.trip = null; for (const p of [this.a, this.b]) if (this.T(p) === 21) this.done[p] = true; this.who = pick([this.a, this.b]); this.turn(); }
-  turn() { if (this.done[this.who]) this.who = this.other(this.who); if (this.done[this.who]) return this.show(); this.go('play', 10000, () => { this.done[this.who] = true; this.pass(); }); }
-  pass() { if (this.trip === this.who) this.trip = null; this.who = this.other(this.who); this.turn(); }
-  msg(pid, m) {
-    if (pid !== this.who || this.stage !== 'play' || this.done[pid]) return;
-    if (m.a === 'hit') { this.h[pid].push(this.deck.pop()); if (this.T(pid) >= 21) this.done[pid] = true; this.pass(); }
-    else if (m.a === 'stand') { this.done[pid] = true; this.pass(); }
-    else if (m.a === 'spike' && !this.used[pid] && !this.done[this.other(pid)]) { this.used[pid] = true; this.add[pid] = 10; this.trip = this.other(pid); this.cast({ e: 'spike', by: pid, who: this.trip }); if (this.T(pid) >= 21) this.done[pid] = true; this.who = this.trip; this.turn(); }
-  }
-  show() { const s = p => (this.T(p) > 21 ? 0 : this.T(p)), x = s(this.a), y = s(this.b); this.trip = null; this.go('show', 8000, () => { if (x === y) return this.n >= 4 ? this.tie('Four tied hands') : this.deal(); const w = x > y ? this.a : this.b, l = this.T(this.other(w)); this.finish(w, `${this.T(w)} beats ${l > 21 ? 'a bust' : l}`); }); }
-  view(pid) { const hands = {}, blind = this.trip === pid; for (const p of [this.a, this.b]) { const x = blind && p === pid; hands[p] = { cards: this.h[p].map((c, i) => x ? { odd: (i * 5 + this.n * 3 + this.h[p].length) % 12 } : c), total: x ? null : this.T(p), add: this.add[p], done: !!this.done[p], used: !!this.used[p] }; } return { ...this.base(), hands, who: this.who, trip: this.trip }; }
+  start() { const d = []; for (const s of 'SHDC') for (let r = 1; r <= 13; r++) d.push({ r, s }); this.deck = shuffle(d); const z = v => ({ [this.a]: v(), [this.b]: v() }); this.h = z(() => [this.deck.pop(), this.deck.pop()]); this.add = z(() => 0); this.done = {}; this.want = {}; for (const p of [this.a, this.b]) if (this.seen(p) === 21) this.done[p] = true; this.step(); }
+  seen(p) { return Blackjack.total(this.h[p]); } // what the player can add up themselves
+  T(p) { return Blackjack.total(this.h[p], this.add[p]); } // the truth, drink included
+  live2() { return [this.a, this.b].filter(p => !this.done[p]); }
+  // everyone still in picks at once; nothing happens until both have, or time runs out (no answer means stand)
+  step() { this.want = {}; if (!this.live2().length) return this.show(); this.go('play', 8000, () => { for (const p of this.live2()) if (!this.want[p]) this.want[p] = 'stand'; this.act(); }); }
+  act() { for (const p of this.live2()) { const w = this.want[p]; if (w === 'hit') this.h[p].push(this.deck.pop()); else if (w === 'drink') this.add[p] = 10 + rnd(6); else this.done[p] = true; if (this.seen(p) >= 21) this.done[p] = true; } this.step(); }
+  msg(pid, m) { if (!this.isF(pid) || this.stage !== 'play' || this.done[pid] || this.want[pid] || !['hit', 'stand', 'drink'].includes(m.a) || (m.a === 'drink' && this.add[pid])) return; this.want[pid] = m.a; if (this.live2().every(p => this.want[p])) this.room.fire(); else this.room.push(); }
+  show() { const s = p => (this.T(p) > 21 ? 0 : this.T(p)), x = s(this.a), y = s(this.b); this.go('show', 7000, () => { if (x === y) return this.tie(x ? `Both on ${x}` : 'Both bust'); const w = x > y ? this.a : this.b, l = this.T(this.other(w)); this.finish(w, `${this.T(w)} beats ${l > 21 ? 'a bust' : l}`); }); }
+  view(pid) { const end = this.stage === 'show', hands = {}; for (const p of [this.a, this.b]) { const open = end || p === pid; hands[p] = { cards: open ? this.h[p] : this.h[p].map((c, i) => i ? { back: 1 } : c), total: end ? this.T(p) : p === pid ? this.seen(p) : null, drank: !!this.add[p], add: end ? this.add[p] : 0, done: !!this.done[p], ready: !!this.want[p] }; } return { ...this.base(), hands }; }
 }
 
 /* ---------- Voting games ---------- */
 class Cringe extends Mini {
-  static id = 'cringe'; static title = 'Cringe-Off'; static sab = ['horn', 'ink']; static rules = 'You both get the same cringe prompt. Each of you performs it out loud on voice, 45 seconds each, one at a time. Then the crowd votes for whoever made them suffer most. Can’t talk? You lose.';
-  start() { this.prompt = pick(C.CRINGE); this.first = pick([this.a, this.b]); this.go('prep', 3000, () => { this.who = this.first; this.go('perform', 45000, () => { this.who = this.other(this.first); this.go('perform', 45000, () => this.startVote([{ by: this.a }, { by: this.b }], false, 'Who was more cringe?')); }); }); }
+  static id = 'cringe'; static title = 'Cringe-Off'; static sab = ['horn', 'ink']; static rules = 'You both get the same cringe prompt. Each of you performs it out loud on voice, 20 seconds each, one at a time. Then the crowd votes for whoever made them suffer most. Can’t talk? You lose.';
+  start() { this.prompt = pick(C.CRINGE); this.first = pick([this.a, this.b]); this.go('prep', 3000, () => { this.who = this.first; this.go('perform', 20000, () => { this.who = this.other(this.first); this.go('perform', 20000, () => this.startVote([{ by: this.a }, { by: this.b }], false, 'Who was more cringe?', null, 10000)); }); }); }
   msg(pid, m) { if (m.a === 'vote') this.vote(pid, m.i); else if (m.a === 'done' && this.stage === 'perform' && pid === this.who) this.room.fire(); }
   view(pid) { return { ...this.base(), prompt: this.prompt, who: this.stage === 'prep' ? this.first : this.who, ...this.voteView(pid) }; }
 }

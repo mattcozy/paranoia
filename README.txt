@@ -1,4 +1,11 @@
-PARANOIA (alpha 4.9)
+PARANOIA (alpha 5.0)
+
+NEW IN 5.0 (quick game fixes)
+- Coin flip: a second faster, never cuts through the table, 50/50, and never more than three of the same side in a row.
+- Blackjack: one hand. You both choose at the same time with 8 seconds each, and only see each other's first card until the end.
+- The spike is now a mystery drink: it adds 10 to 15 to your own total, and nobody (you included) sees the number until the cards flip. Once per fight.
+- Cringe-Off: 20 seconds each, 10 seconds to vote.
+- Gunfight: when you die you have 5 seconds to pick any gun (keys 1 to 5 work). Pick early and you're back in after 2. Do nothing and you keep your gun.
 
 NEW IN 4.9 (less clutter, better on phones)
 - The "How money works" page no longer covers the screen at the start of every game. It's in the menu.

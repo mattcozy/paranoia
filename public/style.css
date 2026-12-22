@@ -451,3 +451,9 @@ html:has(#hud .xh),html:has(#hud .xh) body{background:#0b1012}
 
 .mapcard{transform:none!important;translate:-50% 0;animation:none}@media (max-width:620px) and (orientation:portrait){.mapcard{top:26%;width:90vw}.mapcard b{font-size:30px}}
 .touch .bulnote{bottom:auto!important;top:42%!important;width:86vw}
+
+/* 5.0 */
+.card.back{background:repeating-linear-gradient(45deg,#8e2a1d 0 6px,#b5402c 6px 12px);box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 5px #fffaf0}.card.drink{background:var(--lamp);font-size:19px}.card.drink small{font:700 10px/1 Fam}
+.card{width:60px;height:84px;font-size:24px}
+.rpbar{width:min(420px,80vw);height:8px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden}.rpbar i{display:block;height:100%;width:100%;background:var(--lamp)}.repick{background:rgba(9,13,13,.62);z-index:6}
+#hud:has(.repick) .hbig,#hud:has(.repick) .feed,#hud:has(.repick) .gear,#hud:has(.repick) .hscore,#hud:has(.repick) .xh{visibility:hidden}

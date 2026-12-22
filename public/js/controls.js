@@ -37,7 +37,7 @@ export class Controls {
       const ui = t => t && t.closest && t.closest('button,a,input,select,textarea,.sabbox,.menu,.modal,.dlg,[data-ui]');
       on(window, 'mousedown', e => { if (pointer() || ui(e.target)) return; const was = document.pointerLockElement === pad; if (!o.still && !was) { lock(); drag = true; } if (e.target !== pad && !was) return; if (e.button === 0) { this.mfire = true; this.press = true; } if (e.button === 2) this.mads = true; }, true);
       on(window, 'keydown', e => { if (!e.repeat && /^(Key[WASD]|Space|Arrow)/.test(e.code) && !ui(document.activeElement)) lock(); });
-      lock(); if (window.pnDesktop && pnDesktop.lockMouse && !o.still) setTimeout(() => pnDesktop.lockMouse(), 50);
+      this.relock = lock; lock(); if (window.pnDesktop && pnDesktop.lockMouse && !o.still) setTimeout(() => pnDesktop.lockMouse(), 50);
       on(window, 'mouseup', e => { if (e.button === 2) this.mads = false; else { this.mfire = false; drag = false; } }); on(window, 'wheel', () => { if (o.gun && performance.now() - (this.whl || 0) > 350) { this.whl = performance.now(); this.act.swap = true; } }, { passive: true }); on(pad, 'contextmenu', e => e.preventDefault());
       // the first reading right after the mouse locks can be a huge fake jump: skip it
       let fresh = false; on(document, 'pointerlockchange', () => { fresh = document.pointerLockElement === pad; });

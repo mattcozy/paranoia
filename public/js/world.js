@@ -115,7 +115,7 @@ export class Den {
   }
   dress(p) { return makeChar(p.char ?? -1); }
   paint(x, y, w, h) { draw(this.s, this.cam, x, y, w, h); }
-  flip(side) { this.side = side; this.ct = 0; this.coin.visible = true; }
+  flip(side) { this.coin.scale.setScalar(1); this.side = side; this.ct = 0; this.coin.visible = true; }
   set(list, o) { // list [{id,char,name,on}]
     const sig = JSON.stringify(list.map(p => [p.id, p.char, p.name, p.fit, p.look]));
     if (sig !== this.sig) {
@@ -133,16 +133,16 @@ export class Den {
     const f = fo || tg; this.spot.intensity += ((f ? 90 : 0) - this.spot.intensity) * Math.min(1, dt * 4); this.l.intensity += ((f ? 20 : 44) - this.l.intensity) * Math.min(1, dt * 4); if (f) this.spot.target.position.lerp(f.g.position, Math.min(1, dt * 6));
     if (this.ct >= 0) { this.ct += dt; const t = this.ct, end = this.side === 'tails' ? Math.PI : 0;
       // toss up fast, hang at the top in slow motion, drop, bounce, wobble on its edge, then settle
-      const prog = t < 1.3 ? .45 * Math.sin(t / 1.3 * Math.PI / 2) : t < 2.5 ? .45 + .07 * (t - 1.3) / 1.2 : t < 3.1 ? .52 + .43 * ((t - 2.5) / .6) ** 2 : t < 3.7 ? .95 + .05 * Math.sin((t - 3.1) / .6 * Math.PI / 2) : 1;
-      const top = 4.6, base = 1.32; let y = t < 1.3 ? base + (top - base) * Math.sin(t / 1.3 * Math.PI / 2) : t < 2.5 ? top + Math.sin((t - 1.3) / 1.2 * Math.PI) * .25 : t < 3.1 ? top - (top - base) * ((t - 2.5) / .6) ** 2 : base + Math.abs(Math.sin((t - 3.1) * 9)) * .35 * Math.exp(-(t - 3.1) * 5);
-      const wob = t > 3.1 ? (Math.PI / 2) * .85 * Math.sin((t - 3.1) * 12) * Math.exp(-(t - 3.1) * 1.5) : 0; this.coin.position.y = y; this.cf = Math.min(1, prog); this.coin.rotation.set(0, 0, 0); this.coin.quaternion.setFromEuler(new T.Euler((1 - prog) * 88 + end + wob, 0, 0)); this.cslow = t > 1.3 && t < 2.5;
-      if (t >= 5) this.coin.scale.setScalar(1 + Math.sin(Math.min(1, (t - 5) * 3) * Math.PI) * .35); }
+      const prog = t < 1.3 ? .45 * Math.sin(t / 1.3 * Math.PI / 2) : t < 2 ? .45 + .07 * (t - 1.3) / .7 : t < 2.55 ? .52 + .43 * ((t - 2) / .55) ** 2 : t < 3.1 ? .95 + .05 * Math.sin((t - 2.55) / .55 * Math.PI / 2) : 1;
+      const top = 4.6, base = 1.32; let y = t < 1.3 ? base + (top - base) * Math.sin(t / 1.3 * Math.PI / 2) : t < 2 ? top + Math.sin((t - 1.3) / .7 * Math.PI) * .2 : t < 2.55 ? top - (top - base) * ((t - 2) / .55) ** 2 : base + Math.abs(Math.sin((t - 2.55) * 9)) * .35 * Math.exp(-(t - 2.55) * 5);
+      const wob = t > 2.55 ? (Math.PI / 2) * .85 * Math.sin((t - 2.55) * 12) * Math.exp(-(t - 2.55) * 2.1) : 0; this.coin.position.y = y; this.cf = Math.min(1, prog); this.coin.rotation.set(0, 0, 0); this.coin.quaternion.setFromEuler(new T.Euler((1 - prog) * 88 + end + wob, 0, 0)); this.cslow = t > 1.3 && t < 2;
+      if (t >= 4) this.coin.scale.setScalar(1 + Math.sin(Math.min(1, (t - 4) * 3) * Math.PI) * .35); }
     this.ang = (this.ang || 0) + dt * .07;
   }
   render(x, y, w, h) {
     this.lamp.visible = this.ct < 0; const as = w / h, d = as < .9 ? 11.5 / Math.max(.62, as) * .82 : 10; let a = this.ang; const c = this.ct >= 0;
     this.cam.position.set(Math.sin(a) * d * .78, d * .62, Math.cos(a) * d * .78); if (c) { this.cam.position.multiplyScalar(this.cslow ? .55 : .8); if (this.cslow) this.cam.position.y += 1.2; const up = this.cam.position.clone().sub(this.coin.position).normalize(), qt = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), up); // face of the coin toward the camera
-      const right = new T.Vector3(0, 1, 0).cross(up).normalize(), f = new T.Vector3().crossVectors(right, up), mt = new T.Matrix4().makeBasis(right, up, f); qt.setFromRotationMatrix(mt); this.coin.quaternion.premultiply(qt); if (this.side === 'tails') this.coin.rotateY(0); }
+      const right = new T.Vector3(0, 1, 0).cross(up).normalize(), f = new T.Vector3().crossVectors(right, up), mt = new T.Matrix4().makeBasis(right, up, f); qt.setFromRotationMatrix(mt); this.coin.quaternion.premultiply(qt); const n = new T.Vector3(0, 1, 0).applyQuaternion(this.coin.quaternion), low = this.coin.scale.x * (.75 * Math.sqrt(Math.max(0, 1 - n.y * n.y)) + .045 * Math.abs(n.y)); this.coin.position.y = Math.max(this.coin.position.y, .9 + low); } // however it's tilted, its lowest edge stays on top of the felt
     if (this.wallsG) { const P = this.cam.position, l = Math.hypot(P.x, P.z) || 1; for (const [g, X, Z] of this.wallsG) g.visible = l < 6 || (P.x * X + P.z * Z) / l < .3; } // walls between you and the table step aside
     this.cam.lookAt(0, c ? 1.6 : 1, 0); this.paint(x, y, w, h);
   }
